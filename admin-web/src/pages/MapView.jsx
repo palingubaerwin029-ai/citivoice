@@ -56,6 +56,87 @@ const CATEGORY_ICONS = {
   'Waste & Sanitation': '🚮',
 };
 
+const CITY_HALL_COORDS = { lat: 10.003962, lng: 122.805922 };
+
+const KABANKALAN_BARANGAY_COORDS = {
+  'barangay 1': { lat: 9.998, lng: 122.814 },
+  'barangay 2': { lat: 10.001, lng: 122.812 },
+  'barangay 3': { lat: 9.995, lng: 122.816 },
+  'barangay 4': { lat: 9.992, lng: 122.818 },
+  'barangay 5': { lat: 10.005, lng: 122.816 },
+  'barangay 6': { lat: 10.008, lng: 122.82 },
+  'barangay 7': { lat: 10.012, lng: 122.825 },
+  'barangay 8': { lat: 10.015, lng: 122.83 },
+  'barangay 9': { lat: 10.0, lng: 122.808 },
+  bantayan: { lat: 9.726, lng: 122.788 },
+  binicuil: { lat: 9.965, lng: 122.805 },
+  camansi: { lat: 9.94, lng: 122.88 },
+  camingawan: { lat: 9.82, lng: 122.95 },
+  camugao: { lat: 9.955, lng: 122.835 },
+  'carol-an': { lat: 9.86, lng: 122.92 },
+  'daan banua': { lat: 10.01, lng: 122.785 },
+  hilamonan: { lat: 10.005, lng: 122.845 },
+  inapoy: { lat: 9.81, lng: 122.88 },
+  linao: { lat: 10.02, lng: 122.8 },
+  locotan: { lat: 9.93, lng: 122.84 },
+  magballo: { lat: 9.85, lng: 122.83 },
+  oringao: { lat: 9.891, lng: 122.866 },
+  orong: { lat: 9.91, lng: 122.8 },
+  pinaguinpinan: { lat: 9.95, lng: 122.78 },
+  salong: { lat: 9.97, lng: 122.76 },
+  tabugon: { lat: 9.78, lng: 122.85 },
+  tagoc: { lat: 9.93, lng: 122.77 },
+  tagukon: { lat: 9.74, lng: 122.83 },
+  talubangi: { lat: 10.015, lng: 122.825 },
+  tampalon: { lat: 9.9, lng: 122.92 },
+  'tan-awan': { lat: 9.84, lng: 122.98 },
+  tapi: { lat: 9.87, lng: 122.8 },
+};
+
+function resolveConcernCoords(c) {
+  if (!c) return null;
+  const rawLat = parseFloat(c.location_lat);
+  const rawLng = parseFloat(c.location_lng);
+  if (!isNaN(rawLat) && !isNaN(rawLng) && rawLat !== 0 && rawLng !== 0) {
+    return { lat: rawLat, lng: rawLng, isApproximate: false };
+  }
+
+  // Fallback to barangay centroid if GPS coordinates were not attached
+  const candidateNames = [c.incident_barangay, c.barangay, c.user_barangay]
+    .filter(Boolean)
+    .map((n) => String(n).trim().toLowerCase());
+
+  let base = null;
+  for (const name of candidateNames) {
+    if (KABANKALAN_BARANGAY_COORDS[name]) {
+      base = KABANKALAN_BARANGAY_COORDS[name];
+      break;
+    }
+  }
+
+  if (!base && c.location_address) {
+    const addr = String(c.location_address).toLowerCase();
+    for (const [key, coords] of Object.entries(KABANKALAN_BARANGAY_COORDS)) {
+      if (addr.includes(key)) {
+        base = coords;
+        break;
+      }
+    }
+  }
+
+  if (!base) base = CITY_HALL_COORDS;
+
+  // Deterministic ~30m offset per concern ID so multiple approximate pins don't stack on one pixel
+  const seed = Number(c.id) || 1;
+  const angle = (seed * 137.5 * Math.PI) / 180;
+  const radius = 0.0003;
+  return {
+    lat: base.lat + Math.sin(angle) * radius,
+    lng: base.lng + Math.cos(angle) * radius,
+    isApproximate: true,
+  };
+}
+
 // --- ICONS ---
 const createIcon = (color, category, isHighPriority) => {
   const iconEmoji = CATEGORY_ICONS[category] || '📍';
@@ -148,12 +229,13 @@ function Routing({ selected }) {
   const map = useMap();
 
   useEffect(() => {
-    if (!selected) return;
+    const coords = selected?._coords || resolveConcernCoords(selected);
+    if (!coords) return;
 
     const route = L.Routing.control({
       waypoints: [
         L.latLng(10.003962, 122.805922),
-        L.latLng(parseFloat(selected.location_lat), parseFloat(selected.location_lng)),
+        L.latLng(coords.lat, coords.lng),
       ],
       show: false,
       fitSelectedRoutes: false,
@@ -182,8 +264,9 @@ function FlyToMarker({ selected }) {
   const map = useMap();
 
   useEffect(() => {
-    if (!selected) return;
-    map.setView([parseFloat(selected.location_lat), parseFloat(selected.location_lng)], 16, {
+    const coords = selected?._coords || resolveConcernCoords(selected);
+    if (!coords) return;
+    map.setView([coords.lat, coords.lng], 16, {
       animate: true,
       duration: 1,
     });
@@ -201,26 +284,31 @@ function FlyToLocation({ coords }) {
   return null;
 }
 // Auto fit map
-function FitBounds({ data, filter }) {
+function FitBounds({ data, filterKey }) {
   const map = useMap();
   const hasFitted = React.useRef(false);
-  const lastFilter = React.useRef(filter);
+  const lastFilter = React.useRef(filterKey);
 
   useEffect(() => {
     if (!Array.isArray(data) || !data.length) return;
-    if (!hasFitted.current || lastFilter.current !== filter) {
+    if (!hasFitted.current || lastFilter.current !== filterKey) {
       const validPoints = data
-        .filter((c) => c && c.location_lat && c.location_lng && !isNaN(parseFloat(c.location_lat)))
-        .map((c) => [parseFloat(c.location_lat), parseFloat(c.location_lng)]);
+        .map((c) => c?._coords || resolveConcernCoords(c))
+        .filter((pt) => pt && !isNaN(pt.lat) && !isNaN(pt.lng))
+        .map((pt) => [pt.lat, pt.lng]);
 
       if (validPoints.length > 0) {
         const bounds = L.latLngBounds(validPoints);
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+        map.fitBounds(bounds, {
+          paddingTopLeft: [40, 180],
+          paddingBottomRight: [40, 60],
+          maxZoom: 15,
+        });
         hasFitted.current = true;
-        lastFilter.current = filter;
+        lastFilter.current = filterKey;
       }
     }
-  }, [data, filter, map]);
+  }, [data, filterKey, map]);
 
   return null;
 }
@@ -230,8 +318,9 @@ function HeatmapLayer({ data, visible }) {
   useEffect(() => {
     if (!visible || !Array.isArray(data) || !data.length) return;
     const points = data
-      .filter((c) => c && c.location_lat && c.location_lng)
-      .map((c) => [parseFloat(c.location_lat), parseFloat(c.location_lng), 1]);
+      .map((c) => c?._coords || resolveConcernCoords(c))
+      .filter((pt) => pt && !isNaN(pt.lat) && !isNaN(pt.lng))
+      .map((pt) => [pt.lat, pt.lng, 1]);
     const heat = L.heatLayer(points, { radius: 25, blur: 15, maxZoom: 16 }).addTo(map);
     return () => {
       map.removeLayer(heat);
@@ -332,7 +421,10 @@ export function MapView() {
     };
   }, []);
 
-  const concernsList = Array.isArray(concerns) ? concerns : [];
+  const concernsList = (Array.isArray(concerns) ? concerns : []).map((c) => ({
+    ...c,
+    _coords: resolveConcernCoords(c),
+  }));
 
   const counts = {
     pending: concernsList.filter((c) => c.status === 'Pending').length,
@@ -342,12 +434,14 @@ export function MapView() {
   };
 
   const filtered = concernsList.filter((c) => {
-    if (!c.location_lat || !c.location_lng) return false;
+    if (!c._coords) return false;
     if (filter !== 'All' && c.status !== filter) return false;
     if (categoryFilter !== 'All' && c.category !== categoryFilter) return false;
     if (priorityFilter === 'High' && c.priority !== 'High') return false;
     return true;
   });
+
+  const filterKey = `${filter}-${categoryFilter}-${priorityFilter}`;
 
   const handleSearch = async (e) => {
     const q = e.target.value;
@@ -423,24 +517,28 @@ export function MapView() {
           </LayersControl.BaseLayer>
         </LayersControl>
 
-        <FitBounds data={filtered} filter={filter} />
+        <FitBounds data={filtered} filterKey={filterKey} />
         <FlyToMarker selected={selected} />
         <FlyToLocation coords={flyCoords} />
         <Routing selected={selected} />
         <HeatmapLayer data={filtered} visible={showHeatmap} />
 
         {!showHeatmap && (
-          <MarkerClusterGroup chunkedLoading>
+          <MarkerClusterGroup
+            key={`${filterKey}-${filtered.length}`}
+            chunkedLoading
+            spiderfyOnMaxZoom
+            showCoverageOnHover={false}
+          >
             {filtered.map((c) => {
-              const lat = parseFloat(c.location_lat);
-              const lng = parseFloat(c.location_lng);
-              if (isNaN(lat) || isNaN(lng)) return null;
+              const coords = c._coords;
+              if (!coords || isNaN(coords.lat) || isNaN(coords.lng)) return null;
               const color = STATUS_COLORS[c.status] || '#8899BB';
               const isHighPriority = c.priority === 'High';
               return (
                 <Marker
                   key={c.id}
-                  position={[lat, lng]}
+                  position={[coords.lat, coords.lng]}
                   icon={createIcon(color, c.category, isHighPriority)}
                   eventHandlers={{ click: () => setSelected(c) }}
                 >
@@ -469,6 +567,11 @@ export function MapView() {
                             {getCategoryConfig(c.category).icon} {c.category?.split(' ')[0]}
                           </span>
                         </div>
+                        {coords.isApproximate && (
+                          <div style={{ marginTop: 6, fontSize: 10, color: '#FBBF24' }}>
+                            ~ Approx. barangay location (no GPS tag)
+                          </div>
+                        )}
                       </div>
                     </div>
                   </Popup>
@@ -757,14 +860,20 @@ export function MapView() {
                 <span className={s.locationIcon}>📍</span>
                 <div>
                   <div className={s.locationLabel}>Location</div>
-                  <div className={s.locationText}>{selected.location_address || selected.user_barangay || 'Kabankalan City'}</div>
+                  <div className={s.locationText}>{selected.location_address || selected.incident_barangay || selected.user_barangay || 'Kabankalan City'}</div>
+                  {selected._coords?.isApproximate && (
+                    <div style={{ fontSize: 10.5, color: '#FBBF24', marginTop: 2 }}>
+                      ~ Approximate barangay centroid (no exact GPS attached)
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* ETA & Distance Calculation */}
-            {selected.location_lat && selected.location_lng && (() => {
-              const eta = getCityHallDistance(selected.location_lat, selected.location_lng);
+            {(() => {
+              const coords = selected._coords || resolveConcernCoords(selected);
+              const eta = coords ? getCityHallDistance(coords.lat, coords.lng) : null;
               return eta ? (
                 <div style={{ display: 'flex', gap: 12, margin: '12px 0', padding: '10px 14px', background: 'rgba(26,107,255,0.12)', border: '1px solid rgba(26,107,255,0.3)', borderRadius: 12 }}>
                   <div>
