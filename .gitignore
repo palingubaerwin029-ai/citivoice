@@ -111,6 +111,7 @@ backend/uploads/*
 # Database & Backups
 *.sql
 backups/
-# Deployment Docs
+# Deployment & Local-Only Docs
 deployment.md
+APPENDIX_SOURCE_CODE.md
 backend/.env.production
