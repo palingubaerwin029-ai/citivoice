@@ -113,7 +113,7 @@ backend/uploads/*
 backups/
 # Deployment & Local-Only Docs
 deployment.md
-APPENDIX_SOURCE_CODE.md
 DEFENSE_QA_OUTLINE.md
 DEFENSE_QA_OUTLINE.docx
+SYSTEM_AUDIT_REPORT.docx
 backend/.env.production
