@@ -37,6 +37,13 @@ const BREVO_SENDER_EMAIL = (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_
 const BREVO_SENDER_NAME = process.env.BREVO_SENDER_NAME || 'CitiVoice Admin';
 const isBrevoEnabled = !!(BREVO_API_KEY && BREVO_SENDER_EMAIL);
 
+// ── Google Apps Script (HTTPS Webhook) Setup ─────────────────────────────────
+// Zero-cost, port-443 HTTPS failover that sends directly from your Gmail via MailApp.
+// Works reliably on Render even when SMTP ports (465/587) are blocked or Brevo is down.
+const GAS_EMAIL_WEBHOOK_URL = (process.env.GAS_EMAIL_WEBHOOK_URL || '').trim();
+const GAS_EMAIL_SECRET = (process.env.GAS_EMAIL_SECRET || '').trim();
+const isGasEnabled = !!GAS_EMAIL_WEBHOOK_URL;
+
 const sendViaBrevo = async (to, subject, htmlContent, plainText) => {
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -52,6 +59,7 @@ const sendViaBrevo = async (to, subject, htmlContent, plainText) => {
       htmlContent,
       textContent: plainText,
     }),
+    signal: AbortSignal.timeout(5000),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -60,8 +68,34 @@ const sendViaBrevo = async (to, subject, htmlContent, plainText) => {
   return { messageId: data.messageId, response: `Brevo accepted (${res.status})`, provider: 'brevo' };
 };
 
+const sendViaGasWebhook = async (to, subject, htmlContent, plainText) => {
+  const res = await fetch(GAS_EMAIL_WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    body: JSON.stringify({
+      secret: GAS_EMAIL_SECRET || undefined,
+      to,
+      subject,
+      htmlBody: htmlContent,
+      plainBody: plainText,
+      senderName: BREVO_SENDER_NAME,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const text = await res.text().catch(() => '');
+  let data = {};
+  try {
+    data = JSON.parse(text);
+  } catch (_) {}
+  if (!res.ok || data.ok === false) {
+    throw new Error(`GAS Webhook ${res.status}: ${data.error || text.slice(0, 160)}`);
+  }
+  return { messageId: data.messageId || `gas-${Date.now()}`, response: 'GAS Webhook accepted', provider: 'gas_webhook' };
+};
+
 /**
- * Sends an email via Brevo API (preferred) or Gmail SMTP (fallback)
+ * Sends an email via Brevo API -> Google Apps Script Webhook (HTTPS) -> Gmail SMTP (fallback)
  * @param {string} to - Recipient email address
  * @param {string} subject - Email subject
  * @param {string} htmlContent - HTML formatted email body
@@ -69,7 +103,7 @@ const sendViaBrevo = async (to, subject, htmlContent, plainText) => {
  */
 const sendEmail = async (to, subject, htmlContent, textContent = null) => {
   if (!to) return null;
-  if (!isEmailEnabled && !isBrevoEnabled) {
+  if (!isEmailEnabled && !isBrevoEnabled && !isGasEnabled) {
     console.log(`\n📧 [SIMULATION] EMAIL NOTIFICATION TO: ${to}`);
     console.log(`SUBJECT: ${subject}`);
     console.log(`CONTENT: ${htmlContent} \n`);
@@ -93,10 +127,25 @@ const sendEmail = async (to, subject, htmlContent, textContent = null) => {
       return info;
     } catch (error) {
       console.error(`❌ [Brevo] Failed for ${to}:`, error.message || error);
+      if (!isGasEnabled && !isEmailEnabled) return null;
+      console.log(`↩️  Falling back to ${isGasEnabled ? 'Google Apps Script HTTPS Webhook' : 'Gmail SMTP'}...`);
+    }
+  }
+
+  if (isGasEnabled) {
+    try {
+      const started = Date.now();
+      const info = await sendViaGasWebhook(to, subject, htmlContent, plainText);
+      console.log(`📧 [GAS Webhook] Email sent to ${to} in ${Date.now() - started}ms`);
+      return info;
+    } catch (error) {
+      console.error(`❌ [GAS Webhook] Failed for ${to}:`, error.message || error);
       if (!isEmailEnabled) return null;
       console.log('↩️  Falling back to Gmail SMTP...');
     }
   }
+
+  if (!isEmailEnabled || !mailTransporter) return null;
 
   try {
     const info = await mailTransporter.sendMail({

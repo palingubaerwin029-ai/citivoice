@@ -218,12 +218,22 @@ app.get('/api/health', async (req, res) => {
     await pool.query('SELECT 1');
     const isGmailConfigured = !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
     const isBrevoConfigured = !!process.env.BREVO_API_KEY;
+    const isGasConfigured = !!process.env.GAS_EMAIL_WEBHOOK_URL;
     const isRedisPingOk = await redisService.ping();
     res.json({
       status: 'ok',
       db: 'up',
       redis: isRedisPingOk ? 'up' : (redisService.isAvailable() ? 'ready' : 'fallback_in_memory'),
-      email: isBrevoConfigured ? 'brevo' : isGmailConfigured ? 'gmail_smtp' : 'simulation_only_missing_env',
+      email:
+        isBrevoConfigured && isGasConfigured
+          ? 'brevo+gas_webhook'
+          : isBrevoConfigured
+          ? 'brevo'
+          : isGasConfigured
+          ? 'gas_webhook'
+          : isGmailConfigured
+          ? 'gmail_smtp'
+          : 'simulation_only_missing_env',
       sender: process.env.GMAIL_USER ? process.env.GMAIL_USER.replace(/(.{3})(.*)(@.*)/, '$1***$3') : null,
       uptime: Math.round(process.uptime()),
       time: new Date(),
