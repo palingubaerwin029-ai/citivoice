@@ -15,7 +15,7 @@ const {
   deleteUser,
 } = require('../models/user.model');
 
-const { verifyNameOnId } = require('../services/idVerificationService');
+const { verifyNameOnId, verifyIdCard } = require('../services/idVerificationService');
 
 const safe = (user) => {
   if (!user) return user;
@@ -92,9 +92,43 @@ const updateUser = async (req, res) => {
 
     let updatedUser = await selectById(req.params.id);
 
-    // When a citizen submits/updates their ID, mark status as 'pending' for manual admin review
+    // When a citizen submits/updates their ID, attempt AI OCR auto-verification (>= 80% match),
+    // otherwise mark status as 'pending' for manual admin review
     if (submitted_at && updatedUser.verification_status !== 'verified') {
-      await updateUserVerification(req.params.id, 'pending', 0, null, 'NULL');
+      let autoVerified = false;
+      if (updatedUser.id_image_url) {
+        try {
+          const uploadsDir = path.join(__dirname, '..', 'uploads');
+          const cleanUrl = String(updatedUser.id_image_url).split('?')[0];
+          const imagePath = path.join(uploadsDir, path.basename(cleanUrl));
+          const verification = await verifyIdCard(
+            imagePath,
+            updatedUser.name,
+            updatedUser.id_number,
+            updatedUser.id_type,
+          );
+          if (
+            verification &&
+            verification.match &&
+            verification.nameMatch &&
+            verification.extractedName &&
+            verification.confidence >= 80
+          ) {
+            autoVerified = true;
+            console.log(
+              `[Users] AI OCR auto-verified user #${req.params.id} ("${updatedUser.name}", confidence: ${verification.confidence}%)`
+            );
+          }
+        } catch (verifyErr) {
+          console.error('[Users] ID auto-verification error (falling back to pending):', verifyErr.message);
+        }
+      }
+
+      if (autoVerified) {
+        await updateUserVerification(req.params.id, 'verified', 1, null, 'NOW()');
+      } else {
+        await updateUserVerification(req.params.id, 'pending', 0, null, 'NULL');
+      }
       updatedUser = await selectById(req.params.id);
       req.app?.get('io')?.emit('verification_stats_updated');
     }

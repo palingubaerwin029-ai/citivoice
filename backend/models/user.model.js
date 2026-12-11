@@ -40,14 +40,16 @@ const selectById = async (id) => {
   }
 };
 
-const insertUser = async (name, email, hash, phone, barangay, idType, idNumber, idImageUrl) => {
+const insertUser = async (name, email, hash, phone, barangay, idType, idNumber, idImageUrl, autoVerified = false) => {
   try {
-    const status = idImageUrl ? 'pending' : 'unverified';
+    const status = autoVerified ? 'verified' : idImageUrl ? 'pending' : 'unverified';
+    const isVerified = autoVerified ? 1 : 0;
     const submittedAtSql = idImageUrl ? 'NOW()' : 'NULL';
+    const verifiedAtSql = autoVerified ? 'NOW()' : 'NULL';
     const [result] = await pool.query(
-      `INSERT INTO users (name, email, password_hash, phone, barangay, role, verification_status, is_verified, id_type, id_number, id_image_url, submitted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'citizen', ?, 0, ?, ?, ?, ${submittedAtSql}, NOW(), NOW())`,
-      [name, email, hash, phone || null, barangay || null, status, idType || null, idNumber || null, idImageUrl || null],
+      `INSERT INTO users (name, email, password_hash, phone, barangay, role, verification_status, is_verified, id_type, id_number, id_image_url, submitted_at, verified_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'citizen', ?, ?, ?, ?, ?, ${submittedAtSql}, ${verifiedAtSql}, NOW(), NOW())`,
+      [name, email, hash, phone || null, barangay || null, status, isVerified, idType || null, idNumber || null, idImageUrl || null],
     );
     return result.insertId;
   } catch (err) {

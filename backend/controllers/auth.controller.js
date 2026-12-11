@@ -333,7 +333,8 @@ const register = async (req, res) => {
     if (existingPhone) return res.status(400).json({ error: 'auth/phone-already-in-use', field: 'phone', message: 'Phone number already registered' });
     if (existingId) return res.status(400).json({ error: 'auth/id-already-in-use', field: 'idNumber', message: 'This ID number is already linked to another account.' });
 
-    // ── AI Name Verification (server-side enforcement) ───────────────────
+    // ── AI Name & ID Verification (server-side enforcement + auto-verification) ─
+    let autoVerified = false;
     if (idImageUrl) {
       const uploadsDir = path.join(__dirname, '..', 'uploads');
       const cleanUrl = String(idImageUrl).split('?')[0];
@@ -355,9 +356,18 @@ const register = async (req, res) => {
               idVerification: verification,
             });
           }
+        } else if (
+          verification.nameMatch &&
+          verification.extractedName &&
+          verification.confidence >= 80
+        ) {
+          autoVerified = true;
+          console.log(
+            `[Register] AI OCR auto-verified "${name}" (confidence: ${verification.confidence}%, extracted: "${verification.extractedName}")`
+          );
         }
       } catch (verifyErr) {
-        // Log but don't block registration if AI service is completely down
+        // Log but don't block registration if AI service is completely down (falls back to pending)
         console.error('[Register] ID verification error (non-blocking):', verifyErr.message);
       }
     }
@@ -384,6 +394,7 @@ const register = async (req, res) => {
       idType,
       idNumber,
       idImageUrl,
+      autoVerified,
     );
     const newUser = await selectById(insertId);
 
@@ -394,21 +405,23 @@ const register = async (req, res) => {
 
     const token = sign({ id: newUser.id, role: newUser.role, name: newUser.name });
 
-    // Notify admins in real-time of new citizen registration / pending verification
+    // Notify admins in real-time of new citizen registration / verification stats
     try {
       const io = req.app?.get('io');
       if (io) {
         io.emit('verification_stats_updated');
-        io.to('admin').emit('new_verification_request', {
-          id: newUser.id,
-          name: newUser.name,
-          barangay: newUser.barangay,
-          idType: newUser.id_type,
-        });
+        if (!autoVerified && idImageUrl) {
+          io.to('admin').emit('new_verification_request', {
+            id: newUser.id,
+            name: newUser.name,
+            barangay: newUser.barangay,
+            idType: newUser.id_type,
+          });
+        }
       }
     } catch (_) {}
 
-    res.status(201).json({ token, user: safe(newUser) });
+    res.status(201).json({ token, user: safe(newUser), autoVerified });
   } catch (err) {
     console.error('Register error:', err);
     res.status(500).json({ error: 'Internal server error' });
