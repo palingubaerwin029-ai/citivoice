@@ -160,7 +160,7 @@ Comprehensive step-by-step operational flowcharts, decision diamonds, and backgr
 
 ### 🔍 Strict Visual-to-Concept Photo Alignment
 - **Concept Verification on Submission & Edits** — Enforces strict semantic matching between the written text and the attached photo. If a citizen reports a pothole but attaches an unrelated photo (e.g., a selfie, indoor furniture, or a streetlight), the submission is rejected with a polite explanation.
-- **Zero-Bypass Policy** — Uploads that cannot be verified by either AI provider are temporarily blocked with a retry recommendation rather than accepted unverified.
+- **Graceful Degradation** — If both AI providers are temporarily unreachable or the device is offline, alignment verification degrades gracefully (`verified: false`) so genuine citizens are never permanently deadlocked during an external AI outage.
 
 ### ✏️ Citizen Concern Editing & Complete Version History
 - **Title & Description Editing** — Citizens can modify the **Title** and **Description** of their submitted reports while the concern remains active (`Pending` or `In Progress`). Category, location, and live camera evidence remain locked after submission.
@@ -181,7 +181,7 @@ Comprehensive step-by-step operational flowcharts, decision diamonds, and backgr
 ### 📸 Live Camera-Only Capture & Smart Government ID Verification
 - **Anti-Spoofing Camera-Only Enforcement** — Both **Government ID Verification** and **Concern Report Submission** strictly launch the device camera (`launchCamera`), disabling gallery uploads to ensure authentic, real-time photo evidence.
 - **Format-Aware Philippine ID Validation** — Dynamically adapts input masks, placeholders, character limits, keyboard types, and validation rules for 10 official ID types (*PhilSys National ID, Driver's License, UMID, Passport, PhilHealth, SSS, Postal, Voter's, PRC, and Senior Citizen ID*).
-- **AI OCR ID Verification** — Automatically scans the captured government ID photo to verify that the printed name matches the registered citizen's name, supporting instant auto-verification or flagging for manual administrator review.
+- **AI OCR Auto-Verification (`>= 80%` Match)** — Automatically scans the captured government ID photo to verify that the printed name and ID number match the citizen's input, instantly marking accounts as `verified` at `>= 80%` confidence or routing unclear/low-confidence IDs to the manual Admin Verification Queue with a live **amber pending counter badge** in the admin sidebar.
 
 ### ⚡ Offline-First Mobile Caching (Stale-While-Revalidate)
 - **Instant Zero-Spinner Screen Loads** — Hydrates the mobile UI immediately from `AsyncStorage` caches while silently revalidating fresh data from the API in the background:
@@ -214,8 +214,9 @@ Comprehensive step-by-step operational flowcharts, decision diamonds, and backgr
 - **Government-Ready Landscape Ledger** — Formatted via `@media print` with the official **City Government of Kabankalan** letterhead, summary and itemized tables, and a **3-Signatory Municipal Certification Block** (*System Administrator, Public Information & Concerns Office, Office of the City Mayor*).
 
 ### 🗺️ GIS Mapping & Spatial Visualization
-- **Web Admin Leaflet GIS** — Full-screen interactive map with marker clustering (`react-leaflet-cluster`), heatmap intensity layers (`leaflet.heat`), and status/category/barangay filters.
+- **Web Admin Leaflet GIS** — Full-screen satellite command map with marker clustering (`react-leaflet-cluster` with `spiderfyOnMaxZoom`), heatmap intensity layers (`leaflet.heat`), City Hall distance & estimated drive-time routing, status/category/high-priority filters, and automatic **barangay centroid fallback** for reports submitted without GPS tags.
 - **Mobile Native Map** — Interactive `react-native-maps` integration for pinning hazard locations and reverse-geocoding street addresses.
+- **Unified Skeleton Loading States** — Shimmer skeleton placeholders across admin tables (`Dashboard`, `Concerns`, `Users`, `Verification`, `Barangays`, `Account`) and mobile concern feeds (`HomeScreen`, `MyConcernsScreen`) eliminate layout shifts and empty-state flickering.
 
 ### 💾 Automated Database Backups & Cloud Sync
 - **Scheduled Smart Dumps (`backupService.js`)** — Runs on startup and every 24 hours (`BACKUP_INTERVAL_MS`), creating a new `mysqldump` or portable JSON snapshot only when data has changed and rotating up to `BACKUP_MAX_FILES`.
@@ -330,7 +331,8 @@ citivoice/
 │       │   ├── Barangays.jsx       # Barangay management & spatial stats
 │       │   ├── Users.jsx           # Citizen account management
 │       │   ├── Verification.jsx    # Government ID verification queue & OCR comparison
-│       │   └── Backup.jsx          # On-demand SQL/JSON backups & restore
+│       │   ├── Backup.jsx          # On-demand SQL/JSON backups & password-gated restore
+│       │   └── Account.jsx         # Profile settings, password change & Super Admin RBAC
 │       ├── services/               # Axios/fetch API client & Socket.io client
 │       └── styles/                 # CSS Modules with Dark/Light theme tokens
 │
@@ -344,8 +346,8 @@ citivoice/
 │       ├── i18n/                   # English, Filipino, and Hiligaynon translations
 │       ├── navigation/             # AppNavigator (AuthStack, UnverifiedStack, CitizenTabs)
 │       ├── screens/
-│       │   ├── auth/               # Login, Register, ForgotPassword, VerifyIdentity, TermsAndPolicy
-│       │   └── citizen/            # SubmitConcern, MyConcerns, ConcernDetail, Notifications, Profile
+│       │   ├── auth/               # Login, Register, ForgotPassword, ResetPassword, VerifyIdentity, TermsAndPolicy
+│       │   └── citizen/            # Home, SubmitConcern, MyConcerns, ConcernDetail, Notifications, Profile
 │       ├── services/               # mobileApi, googleAuth, pushNotifications
 │       └── utils/                  # Theme palettes, responsive scaling, constants
 │
@@ -448,7 +450,12 @@ JWT_SECRET=your_super_secret_jwt_key_here
 # CORS Allowed Origins
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 
-# Email Dispatch (Gmail SMTP / Brevo)
+# 3-Tier Email Dispatch Failover (Brevo HTTPS -> Google Apps Script Webhook -> Gmail SMTP)
+BREVO_API_KEY=your_brevo_api_key_here
+BREVO_SENDER_EMAIL=your_verified_sender@gmail.com
+BREVO_SENDER_NAME=CitiVoice Admin
+GAS_EMAIL_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec
+GAS_EMAIL_SECRET=your_shared_webhook_secret
 GMAIL_USER=your_email@gmail.com
 GMAIL_APP_PASSWORD=your_16_char_app_password
 
@@ -536,7 +543,7 @@ npm run build:aab
 - **Stateless JWT & RBAC** — Role-based route guards separating `citizen` and `admin` privileges.
 - **Bcrypt Password Hashing** — Salted password hashing (10 rounds) and hashed OTP tokens.
 - **SQL Injection & XSS Protection** — Parameterized `mysql2` prepared statements, `express-validator` schemas, `helmet`, and `hpp`.
-- **Rate Limiting** — `express-rate-limit` and `express-slow-down` protecting authentication, OTP, and upload endpoints.
+- **Rate Limiting** — `express-rate-limit` (`globalLimiter` 600 req/15m and strict `authLimiter` 40 req/15m) protecting API, authentication, and OTP endpoints.
 
 ---
 
