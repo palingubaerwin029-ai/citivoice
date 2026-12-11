@@ -30,32 +30,22 @@
 }
 
 
-/* --- Chip Row (hide scrollbar) --- */
+/* --- Chip Row --- */
 .chipRowWrapper {
   position: relative;
   width: 100%;
-  -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%);
-  mask-image: linear-gradient(to right, black 80%, transparent 100%);
   pointer-events: none;
 }
 
 .chipRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   pointer-events: auto;
 }
 
-.chipRow::-webkit-scrollbar {
-  display: none;
-}
-
 .chipSpacer {
-  min-width: 32px;
-  height: 1px;
-  flex-shrink: 0;
+  display: none;
 }
 
 /* --- Search Input --- */
@@ -143,8 +133,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: calc(100% - 32px);
-  max-width: 520px;
+  width: calc(100% - 360px);
+  max-width: 720px;
+  min-width: 280px;
   pointer-events: none;
 }
 
@@ -314,6 +305,8 @@
 /* --- Search Bar --- */
 .searchWrap {
   position: relative;
+  width: 100%;
+  max-width: 440px;
   pointer-events: all;
 }
 
