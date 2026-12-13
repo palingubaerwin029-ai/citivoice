@@ -69,6 +69,7 @@ export default function SubmitConcernScreen({ navigation, route }) {
     }
   }, [route?.params?.initialDraft]);
   const [imageUri, setImageUri] = useState(null);
+  const [videoClip, setVideoClip] = useState(null); // { uri, duration, fileSize }
   const [imageVerification, setImageVerification] = useState({
     status: 'idle', // 'idle' | 'checking' | 'valid' | 'invalid'
     reason: '',
@@ -77,7 +78,7 @@ export default function SubmitConcernScreen({ navigation, route }) {
   const [manualAddress, setManualAddress] = useState('');
 
   const { loadingLocation, getCurrentLocation, reverseGeocode } = useLocation();
-  const { takePhoto: launchCamera } = useImagePicker();
+  const { takePhoto: launchCamera, recordVideo } = useImagePicker();
 
   const [reversingGeocode, setReversingGeocode] = useState(false);
   const [showMap, setShowMap] = useState(false);
@@ -98,6 +99,7 @@ export default function SubmitConcernScreen({ navigation, route }) {
     setCurrentStep(1);
     setForm({ title: '', description: '', category: 'Road & Infrastructure', priority: 'Medium' });
     setImageUri(null);
+    setVideoClip(null);
     setLocation(null);
     setManualAddress('');
     setShowMap(false);
@@ -166,6 +168,17 @@ export default function SubmitConcernScreen({ navigation, route }) {
   const handleImagePicker = async () => {
     const uri = await launchCamera({ aspect: [4, 3], quality: 0.6 });
     if (uri) handleSelectImage(uri);
+  };
+
+  const handleRecordVideo = async () => {
+    const clip = await recordVideo({ maxDuration: 15 });
+    if (!clip) return;
+    if (clip.fileSize && clip.fileSize > 20 * 1024 * 1024) {
+      Alert.alert('Video Too Large', 'Please record a shorter clip under 20 MB (max 15 seconds).');
+      return;
+    }
+    setVideoClip(clip);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const getLocation = async () => {
@@ -314,6 +327,7 @@ export default function SubmitConcernScreen({ navigation, route }) {
         category: form.category,
         priority: form.priority,
         imageUri,
+        videoUri: videoClip?.uri || null,
         location: finalLocation,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -875,6 +889,66 @@ export default function SubmitConcernScreen({ navigation, route }) {
                     </>
                   )}
                 </TouchableOpacity>
+
+                {/* Optional Short Video Clip (max 15s, live camera only) */}
+                <View style={{ marginTop: verticalScale(10) }}>
+                  {videoClip ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: scale(12),
+                        paddingVertical: verticalScale(10),
+                        borderRadius: 10,
+                        backgroundColor: colors.cyan ? colors.cyan + '18' : 'rgba(6,182,212,0.14)',
+                        borderWidth: 1,
+                        borderColor: colors.cyan || '#06B6D4',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: scale(8) }}>
+                        <Ionicons name="videocam" size={20} color={colors.cyan || '#06B6D4'} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: rf(13), fontWeight: '700', color: colors.textPrimary }}>
+                            Short Video Attached{videoClip.duration ? ` (${videoClip.duration}s)` : ''}
+                          </Text>
+                          <Text style={{ fontSize: rf(11), color: colors.textMuted }}>
+                            Tap trash icon to remove or re-record
+                          </Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => setVideoClip(null)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons name="trash-outline" size={20} color={colors.statusRejected} />
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      onPress={handleRecordVideo}
+                      activeOpacity={0.8}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: scale(8),
+                        paddingVertical: verticalScale(10),
+                        paddingHorizontal: scale(14),
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderStyle: 'dashed',
+                        borderColor: colors.border,
+                        backgroundColor: colors.bgCard,
+                      }}
+                    >
+                      <Ionicons name="videocam-outline" size={18} color={colors.cyan || '#06B6D4'} />
+                      <Text style={{ fontSize: rf(12.5), fontWeight: '600', color: colors.textSecondary }}>
+                        Record Short Video Clip (Optional · max 15s)
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
 
                 {/* AI Visual Alignment Feedback */}
                 {imageUri && imageVerification.status === 'checking' && (

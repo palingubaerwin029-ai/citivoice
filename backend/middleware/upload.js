@@ -123,6 +123,103 @@ const verifyImageSignature = (req, res, next) => {
   }
 };
 
+const mediaFileFilter = (req, file, cb) => {
+  if (file.fieldname === 'video') {
+    const allowedVideoExts = /\.(mp4|mov|m4v|webm|3gp)$/i;
+    const allowedVideoMimes = /^video\/(mp4|quicktime|x-m4v|webm|3gpp)$/i;
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const extOk = allowedVideoExts.test(ext);
+    const mimeOk =
+      !file.mimetype ||
+      file.mimetype === 'application/octet-stream' ||
+      allowedVideoMimes.test(file.mimetype) ||
+      file.mimetype.startsWith('video/');
+    const isNoExt = !ext || ext === '.blob';
+    if (extOk || isNoExt || mimeOk) return cb(null, true);
+    const err = new Error('Only short video files (mp4, mov, webm, 3gp) are allowed');
+    err.status = 400;
+    return cb(err);
+  }
+  return fileFilter(req, file, cb);
+};
+
+const mediaStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadsDir),
+  filename: (req, file, cb) => {
+    let ext = path.extname(file.originalname || '').toLowerCase();
+    if (!ext || ext === '' || ext === '.blob') {
+      if (file.fieldname === 'video' || (file.mimetype && file.mimetype.startsWith('video/'))) {
+        if (file.mimetype === 'video/quicktime') ext = '.mov';
+        else if (file.mimetype === 'video/webm') ext = '.webm';
+        else ext = '.mp4';
+      } else if (file.mimetype === 'image/png') ext = '.png';
+      else if (file.mimetype === 'image/webp') ext = '.webp';
+      else if (file.mimetype === 'image/gif') ext = '.gif';
+      else ext = '.jpeg';
+    }
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
+    cb(null, name);
+  },
+});
+
+const uploadMedia = multer({
+  storage: mediaStorage,
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB max for short video clip
+  fileFilter: mediaFileFilter,
+});
+
+const verifyConcernMedia = (req, res, next) => {
+  const imageFile = req.files?.image?.[0] || null;
+  const videoFile = req.files?.video?.[0] || null;
+
+  // Preserve backward compatibility for controllers expecting req.file
+  if (imageFile) req.file = imageFile;
+  if (videoFile) req.videoFile = videoFile;
+
+  const { saveFileToDb } = require('../services/fileStorageService');
+
+  // Verify video magic bytes if a video clip was uploaded
+  if (videoFile) {
+    try {
+      const stat = fs.statSync(videoFile.path);
+      if (stat.size === 0) {
+        fs.unlinkSync(videoFile.path);
+        return res.status(400).json({ error: 'Uploaded video clip is empty or corrupted.' });
+      }
+      const buffer = Buffer.alloc(Math.min(16, stat.size));
+      const fd = fs.openSync(videoFile.path, 'r');
+      fs.readSync(fd, buffer, 0, buffer.length, 0);
+      fs.closeSync(fd);
+      const hex = buffer.toString('hex').toUpperCase();
+
+      // MP4/MOV/3GP contain 'ftyp' (66747970) in first 16 bytes; WebM/MKV start with 1A45DFA3
+      const isValidVideo = hex.includes('66747970') || hex.startsWith('1A45DFA3');
+      if (!isValidVideo) {
+        fs.unlinkSync(videoFile.path);
+        return res.status(400).json({ error: 'Invalid video format. Please record an MP4/MOV short video clip.' });
+      }
+      const mime = videoFile.mimetype && videoFile.mimetype.startsWith('video/') ? videoFile.mimetype : 'video/mp4';
+      saveFileToDb(videoFile.filename, mime, videoFile.path).catch(console.error);
+    } catch (err) {
+      console.error('Video signature check failed:', err);
+      return res.status(500).json({ error: 'Video verification failed' });
+    }
+  }
+
+  // Delegate image verification to existing verifyImageSignature
+  if (imageFile) {
+    return verifyImageSignature(req, res, next);
+  }
+  return next();
+};
+
 module.exports = {
   single: (field) => [upload.single(field), verifyImageSignature],
+  concernMedia: () => [
+    uploadMedia.fields([
+      { name: 'image', maxCount: 1 },
+      { name: 'video', maxCount: 1 },
+    ]),
+    verifyConcernMedia,
+  ],
 };

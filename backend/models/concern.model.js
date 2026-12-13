@@ -112,7 +112,7 @@ const selectMapConcerns = async () => {
   // Data needed for map markers AND the bottom-sheet card when a marker is tapped
   const [rows] = await pool.query(
     `SELECT id, title, location_lat, location_lng, location_lat AS lat, location_lng AS lng,
-            status, category, priority, image_url, location_address, user_barangay
+            status, category, priority, image_url, video_url, location_address, user_barangay
      FROM concerns
      WHERE location_lat IS NOT NULL AND location_lng IS NOT NULL`
   );
@@ -131,6 +131,7 @@ const insertConcern = async (data) => {
     category,
     priority,
     image_url,
+    video_url,
     location_address,
     location_lat,
     location_lng,
@@ -153,12 +154,12 @@ const insertConcern = async (data) => {
 
   const [result] = await pool.query(
     `INSERT INTO concerns
-       (title, description, category, priority, status, image_url,
+       (title, description, category, priority, status, image_url, video_url,
         location_address, location_lat, location_lng,
         user_id, user_name, user_barangay, incident_barangay, admin_note,
         department,
         created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
     [
       title,
       description,
@@ -166,6 +167,7 @@ const insertConcern = async (data) => {
       priority || 'Medium',
       status,
       image_url,
+      video_url || null,
       location_address || null,
       location_lat || null,
       location_lng || null,

@@ -828,6 +828,21 @@ export function MapView() {
               <div className={s.sideImagePlaceholder}>🖼️</div>
             )}
 
+            {selected.video_url && (
+              <div style={{ marginTop: 10, borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.12)', background: '#000' }}>
+                <div style={{ padding: '6px 10px', fontSize: 11, fontWeight: 700, color: '#CBD5E1', background: 'rgba(15,23,42,0.85)' }}>
+                  🎬 Attached Short Video Clip
+                </div>
+                <video
+                  src={resolveImageUrl(selected.video_url)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{ width: '100%', maxHeight: 200, display: 'block', background: '#000' }}
+                />
+              </div>
+            )}
+
             <div>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                 <span

@@ -489,6 +489,44 @@ export default function ConcernDetailScreen({ route, navigation }) {
           );
         })()}
 
+        {/* Optional Short Video Clip */}
+        {(() => {
+          const vidUri = resolveImageUrl(concern?.video_url);
+          if (!vidUri) return null;
+          return (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => Linking.openURL(vidUri).catch(() => Alert.alert('Playback Error', 'Could not open video clip.'))}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginHorizontal: scale(16),
+                marginTop: verticalScale(12),
+                paddingHorizontal: scale(14),
+                paddingVertical: verticalScale(12),
+                borderRadius: 12,
+                backgroundColor: (colors.cyan || '#06B6D4') + '18',
+                borderWidth: 1,
+                borderColor: (colors.cyan || '#06B6D4') + '55',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10), flex: 1 }}>
+                <Ionicons name="play-circle" size={26} color={colors.cyan || '#06B6D4'} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: rf(13.5), fontWeight: '700', color: colors.textPrimary }}>
+                    Watch Attached Short Video Clip
+                  </Text>
+                  <Text style={{ fontSize: rf(11), color: colors.textMuted }}>
+                    Tap to play recorded video evidence
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="open-outline" size={18} color={colors.cyan || '#06B6D4'} />
+            </TouchableOpacity>
+          );
+        })()}
+
         <View style={styles.body}>
           {/* Top Meta Row: Badges on left, ADMIN VIEWED in upper right */}
           <View style={styles.topMetaRow}>

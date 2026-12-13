@@ -115,6 +115,14 @@ const autoMigrate = async () => {
       await pool.query("ALTER TABLE concerns MODIFY COLUMN status ENUM('Pending','Accepted','In Progress','Resolved','Rejected') NOT NULL DEFAULT 'Pending'");
       console.log("✅ [AutoMigrate] Added 'Accepted' to concerns.status ENUM");
     }
+
+    // 9. Ensure concerns.video_url exists for short video clip evidence
+    const [videoCols] = await pool.query("SHOW COLUMNS FROM concerns LIKE 'video_url'");
+    if (videoCols.length === 0) {
+      console.log('➕ [AutoMigrate] Adding concerns.video_url...');
+      await pool.query('ALTER TABLE concerns ADD COLUMN video_url TEXT DEFAULT NULL AFTER image_url');
+      console.log('✅ [AutoMigrate] Added concerns.video_url');
+    }
   } catch (err) {
     console.warn('⚠️ [AutoMigrate] Schema sync notice:', err.message);
   }

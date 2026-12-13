@@ -79,9 +79,42 @@ export function useImagePicker() {
     }
   };
 
+  const recordVideo = async (options = {}) => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow camera access to record a short video clip.');
+        return null;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['videos'],
+        videoMaxDuration: options.maxDuration || 15,
+        videoQuality: ImagePicker.UIImagePickerControllerQualityType?.Medium ?? 1,
+        allowsEditing: false,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        return {
+          uri: asset.uri,
+          duration: asset.duration ? Math.round(asset.duration / 1000) : null,
+          fileSize: asset.fileSize || null,
+          mimeType: asset.mimeType || 'video/mp4',
+        };
+      }
+      return null;
+    } catch (err) {
+      console.warn('Video capture error:', err);
+      Alert.alert('Camera Error', 'Could not open the video camera. Please try again.');
+      return null;
+    }
+  };
+
   return {
     pickImage,
     takePhoto,
+    recordVideo,
   };
 }
 

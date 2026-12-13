@@ -736,6 +736,35 @@ export default function ConcernDetail() {
             </div>
           )}
 
+          {/* Short Video Clip — citizen-recorded video evidence */}
+          {concern.video_url && (
+            <div className={s.card}>
+              <div className={s.cardHeader} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: 16 }}>🎬</span>
+                  <span className={s.cardTitle}>Attached Short Video Clip</span>
+                </div>
+                <a
+                  href={resolveImageUrl(concern.video_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontSize: 11.5, color: 'var(--blue-light)', textDecoration: 'none', fontWeight: 600 }}
+                >
+                  Open Video ↗
+                </a>
+              </div>
+              <div style={{ background: '#000', borderRadius: '0 0 12px 12px', overflow: 'hidden' }}>
+                <video
+                  src={resolveImageUrl(concern.video_url)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{ width: '100%', maxHeight: 340, display: 'block', background: '#000' }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Proof Photo — admin-attached work/resolution photo */}
           {concern.resolved_image_url && concern.status !== 'Rejected' && (() => {
             const isResolved = concern.status === 'Resolved';

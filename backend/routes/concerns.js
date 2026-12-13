@@ -51,8 +51,8 @@ router.get('/:id', auth, validateIdParam, cacheMiddleware('concern_detail', 60),
 // ─── Mark concern as viewed by admin ──────────────────────────────────────────
 router.post('/:id/view', auth, requireRole('admin'), validateIdParam, markConcernViewed);
 
-// ─── Submit new concern (checks attached picture alignment with AI) ────────────
-router.post('/', auth, upload.single('image'), validateConcern, createConcern);
+// ─── Submit new concern (checks attached picture alignment with AI + optional short video) ──
+router.post('/', auth, upload.concernMedia(), validateConcern, createConcern);
 
 // ─── AI Pre-submission Check (Text) ──────────────────────────────────────────
 router.post('/analyze', auth, analyzeConcernDraft);

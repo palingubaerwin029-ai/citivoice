@@ -252,6 +252,7 @@ const createConcern = async (req, res) => {
     } = req.body;
 
     const image_url = req.file ? `${BASE_URL()}/uploads/${req.file.filename}` : null;
+    const video_url = req.videoFile ? `${BASE_URL()}/uploads/${req.videoFile.filename}` : null;
 
     let finalCategory = category || 'Other';
     let finalPriority = priority || 'Medium';
@@ -439,6 +440,7 @@ const createConcern = async (req, res) => {
     status: initialStatus,
     admin_note: initialAdminNote,
     image_url,
+    video_url,
     location_address,
     location_lat,
     location_lng,

@@ -68,12 +68,71 @@ export const ConcernService = {
     category,
     priority,
     imageUri,
+    videoUri,
     location,
     userName,
     userBarangay,
   }) {
     const token = await getToken();
     const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+
+    // When a short video clip is attached, use multipart FormData to send both photo and video
+    if (videoUri) {
+      const formData = new FormData();
+      formData.append('title', String(title || ''));
+      formData.append('description', String(description || ''));
+      formData.append('category', String(category || ''));
+      formData.append('priority', String(priority || 'Medium'));
+      formData.append('user_name', String(userName || ''));
+      formData.append('user_barangay', String(userBarangay || ''));
+      formData.append('location_address', String(location?.address || ''));
+      if (location?.latitude) formData.append('location_lat', String(location.latitude));
+      if (location?.longitude) formData.append('location_lng', String(location.longitude));
+
+      if (imageUri) {
+        const imgName = imageUri.split('/').pop() || `photo-${Date.now()}.jpg`;
+        formData.append('image', {
+          uri: imageUri,
+          name: imgName.includes('.') ? imgName : `${imgName}.jpg`,
+          type: 'image/jpeg',
+        });
+      }
+
+      const vidName = videoUri.split('/').pop() || `clip-${Date.now()}.mp4`;
+      const isMov = vidName.toLowerCase().endsWith('.mov');
+      formData.append('video', {
+        uri: videoUri,
+        name: vidName.includes('.') ? vidName : `${vidName}.mp4`,
+        type: isMov ? 'video/quicktime' : 'video/mp4',
+      });
+
+      try {
+        const response = await fetch(`${BASE_URL}/concerns`, {
+          method: 'POST',
+          headers,
+          body: formData,
+        });
+        const text = await response.text();
+        let data = {};
+        try {
+          data = JSON.parse(text);
+        } catch (_) {}
+        if (!response.ok) {
+          const err = new Error(data.message || data.error || `Upload failed (${response.status})`);
+          err.status = response.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        if (err.status) throw err;
+        const netError = new Error('Unable to connect to the CitiVoice server. Please check your internet connection.');
+        netError.status = 0;
+        netError.isNetworkError = true;
+        netError.originalError = err;
+        throw netError;
+      }
+    }
 
     if (imageUri) {
       return await uploadWithCatch(
