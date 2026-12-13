@@ -75,16 +75,128 @@ const request = async (path, options = {}) => {
   }
 };
 
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_STORAGE_PREFIX = 'cv_api_cache:';
+const responseCache = new Map();
+const inFlightGets = new Map();
+
+const buildUrl = (path, params = {}) => {
+  const qs = new URLSearchParams(params).toString();
+  return qs ? `${path}?${qs}` : path;
+};
+
+const getCacheEntry = (url) => {
+  const mem = responseCache.get(url);
+  if (mem) {
+    if (Date.now() - mem.ts < CACHE_TTL_MS) return mem.data;
+    responseCache.delete(url);
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(CACHE_STORAGE_PREFIX + url);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Date.now() - parsed.ts < CACHE_TTL_MS) {
+          responseCache.set(url, parsed);
+          return parsed.data;
+        }
+        sessionStorage.removeItem(CACHE_STORAGE_PREFIX + url);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return null;
+};
+
+const setCacheEntry = (url, data) => {
+  const entry = { data, ts: Date.now() };
+  if (responseCache.size > 150) {
+    const oldestKey = responseCache.keys().next().value;
+    responseCache.delete(oldestKey);
+  }
+  responseCache.set(url, entry);
+
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const serialized = JSON.stringify(entry);
+      // Avoid filling sessionStorage with huge payloads (> 512 KB)
+      if (serialized.length < 512 * 1024) {
+        sessionStorage.setItem(CACHE_STORAGE_PREFIX + url, serialized);
+      }
+    } catch {
+      // ignore QuotaExceededError
+    }
+  }
+};
+
+const invalidateCache = (prefix = '') => {
+  for (const key of Array.from(responseCache.keys())) {
+    if (!prefix || key.startsWith(prefix)) {
+      responseCache.delete(key);
+    }
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith(CACHE_STORAGE_PREFIX + prefix)) {
+          sessionStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+};
+
+const invalidateForMutation = (path) => {
+  const root = '/' + String(path || '').replace(/^\/+/, '').split('/')[0].split('?')[0];
+  if (root && root !== '/') {
+    invalidateCache(root);
+  }
+};
+
 export const api = {
+  getCached: (path, params = {}) => getCacheEntry(buildUrl(path, params)),
+  invalidateCache,
+  clearCache: () => invalidateCache(''),
   get: (path, params = {}) => {
-    const qs = new URLSearchParams(params).toString();
-    const url = qs ? `${path}?${qs}` : path;
-    return request(url);
+    const url = buildUrl(path, params);
+    if (inFlightGets.has(url)) {
+      return inFlightGets.get(url);
+    }
+    const promise = request(url)
+      .then((data) => {
+        setCacheEntry(url, data);
+        return data;
+      })
+      .finally(() => {
+        inFlightGets.delete(url);
+      });
+    inFlightGets.set(url, promise);
+    return promise;
   },
-  post: (path, body) => request(path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body) }),
-  put: (path, body) => request(path, { method: 'PUT', body: body instanceof FormData ? body : JSON.stringify(body) }),
-  patch: (path, body) => request(path, { method: 'PATCH', body: body instanceof FormData ? body : JSON.stringify(body) }),
-  delete: (path) => request(path, { method: 'DELETE' }),
+  post: (path, body) =>
+    request(path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body) }).then((res) => {
+      invalidateForMutation(path);
+      return res;
+    }),
+  put: (path, body) =>
+    request(path, { method: 'PUT', body: body instanceof FormData ? body : JSON.stringify(body) }).then((res) => {
+      invalidateForMutation(path);
+      return res;
+    }),
+  patch: (path, body) =>
+    request(path, { method: 'PATCH', body: body instanceof FormData ? body : JSON.stringify(body) }).then((res) => {
+      invalidateForMutation(path);
+      return res;
+    }),
+  delete: (path) =>
+    request(path, { method: 'DELETE' }).then((res) => {
+      invalidateForMutation(path);
+      return res;
+    }),
 };
 
 // Utility: format a MySQL date string

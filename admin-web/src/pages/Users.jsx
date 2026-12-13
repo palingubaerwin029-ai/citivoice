@@ -88,17 +88,26 @@ const STATUS = {
 
 export default function Users() {
   const toast = useToast();
-  const [users, setUsers] = useState([]);
-  const [totalUsers, setTotalUsers] = useState(0);
   const [userConcerns, setUserConcerns] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [brgyFilter, setBrgyFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [vStats, setVStats] = useState({ pending: 0, verified: 0, rejected: 0, unverified: 0, all: 0 });
+  const [vStats, setVStats] = useState(() =>
+    api.getCached('/users/verification-stats') || { pending: 0, verified: 0, rejected: 0, unverified: 0, all: 0 }
+  );
   const [selected, setSelected] = useState(null);
   const [page, setPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useFitPagination(8, 54, 270, 5);
+  const initialUsersCache = api.getCached('/users', {
+    page: 1,
+    limit: itemsPerPage,
+    search: '',
+    barangay: '',
+    status: '',
+  });
+  const [users, setUsers] = useState(() => initialUsersCache?.data || []);
+  const [totalUsers, setTotalUsers] = useState(() => initialUsersCache?.total || 0);
+  const [loading, setLoading] = useState(() => !initialUsersCache);
 
 
   const [lightboxImg, setLightboxImg] = useState(null);
@@ -156,7 +165,20 @@ export default function Users() {
   };
 
   useEffect(() => {
-    loadUsers(true);
+    const params = {
+      page,
+      limit: itemsPerPage,
+      search,
+      barangay: brgyFilter === 'All' ? '' : brgyFilter,
+      status: statusFilter === 'All' ? '' : statusFilter.toLowerCase(),
+    };
+    const cached = api.getCached('/users', params);
+    if (cached) {
+      setUsers(cached.data || []);
+      setTotalUsers(cached.total || 0);
+      setLoading(false);
+    }
+    loadUsers(!cached);
   }, [page, itemsPerPage, search, brgyFilter, statusFilter]);
 
   useEffect(() => {

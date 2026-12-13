@@ -59,8 +59,9 @@ const STAT_CONFIGS = [
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [concerns, setConcerns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedConcerns = api.getCached('/concerns');
+  const [concerns, setConcerns] = useState(() => cachedConcerns?.data || []);
+  const [loading, setLoading] = useState(() => !cachedConcerns);
   const [loadError, setLoadError] = useState(null);
   const [recentPage, setRecentPage] = useState(1);
   const RECENT_PER_PAGE = 20;
@@ -121,7 +122,7 @@ export default function Dashboard() {
         });
     };
 
-    fetchData();
+    fetchData(Boolean(api.getCached('/concerns')));
 
     const handleNewConcern = () => {
       fetchData(true);

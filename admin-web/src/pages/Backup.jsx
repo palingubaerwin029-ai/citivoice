@@ -512,8 +512,9 @@ function ImportGuideModal({ onClose }) {
 // ── Main Backup Component ─────────────────────────────────────────────────────
 export default function Backup() {
   const { addToast } = useToast();
-  const [backups, setBackups] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedBackup = api.getCached('/backup');
+  const [backups, setBackups] = useState(() => cachedBackup?.backups || []);
+  const [loading, setLoading] = useState(() => !cachedBackup);
   const [runningDb, setRunningDb] = useState(false);
   const [runningJson, setRunningJson] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -522,7 +523,7 @@ export default function Backup() {
   const [pendingImport, setPendingImport] = useState(null);
   const [importResult, setImportResult] = useState(null);
   const [showGuide, setShowGuide] = useState(false);
-  const [backupStatus, setBackupStatus] = useState(null);
+  const [backupStatus, setBackupStatus] = useState(() => cachedBackup?.status || null);
   const [forcePrompt, setForcePrompt] = useState(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -533,8 +534,9 @@ export default function Backup() {
   const importInputRef = useRef(null);
 
   // ── Fetch backups ───────────────────────────────────────────────────────────
-  const fetchBackups = useCallback(async () => {
-    setLoading(true);
+  const fetchBackups = useCallback(async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoading(true);
     try {
       const res = await api.get('/backup');
       setBackups(res.backups || []);
@@ -549,10 +551,10 @@ export default function Backup() {
   }, [addToast]);
 
   useEffect(() => {
-    fetchBackups();
+    fetchBackups(Boolean(api.getCached('/backup')));
     connectSocket();
     const handleRemoteImport = () => {
-      fetchBackups();
+      fetchBackups(true);
     };
     if (socket) {
       socket.on('backup:imported', handleRemoteImport);

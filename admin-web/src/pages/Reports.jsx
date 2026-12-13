@@ -28,8 +28,9 @@ const MONTH_OPTIONS = [
 export default function Reports() {
   const navigate = useNavigate();
   const toast = useToast();
-  const [concerns, setConcerns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedReports = api.getCached('/concerns', { limit: 5000 });
+  const [concerns, setConcerns] = useState(() => cachedReports?.data || []);
+  const [loading, setLoading] = useState(() => !cachedReports);
 
   // View mode: 'format' (the exact Date | Pending | In Progress | Resolved | Reject | Total table) or 'detail' (row per concern)
   const [viewMode, setViewMode] = useState('format');
@@ -56,8 +57,9 @@ export default function Reports() {
   const [pageSize, setPageSize] = useState(50);
   const [selectedRowId, setSelectedRowId] = useState(null);
 
-  const fetchReports = () => {
-    setLoading(true);
+  const fetchReports = (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoading(true);
     api.get('/concerns', { limit: 5000 })
       .then((res) => {
         setConcerns(res.data || []);
@@ -70,7 +72,7 @@ export default function Reports() {
   };
 
   useEffect(() => {
-    fetchReports();
+    fetchReports(Boolean(api.getCached('/concerns', { limit: 5000 })));
   }, []);
 
   // Extract distinct years from data

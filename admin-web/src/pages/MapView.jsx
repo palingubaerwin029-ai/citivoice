@@ -339,7 +339,15 @@ export function MapView() {
   const targetLat = searchParams.get('lat');
   const targetLng = searchParams.get('lng');
 
-  const [concerns, setConcerns] = useState([]);
+  const [concerns, setConcerns] = useState(() => {
+    const cached = api.getCached('/concerns?limit=1000') || api.getCached('/concerns');
+    if (!cached) return [];
+    return Array.isArray(cached.data)
+      ? cached.data
+      : Array.isArray(cached.data?.data)
+      ? cached.data.data
+      : [];
+  });
   const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');

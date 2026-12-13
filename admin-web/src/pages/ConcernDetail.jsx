@@ -87,12 +87,13 @@ export default function ConcernDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const [concern, setConcern] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [selStatus, setSelStatus] = useState('');
-  const [selCategory, setSelCategory] = useState('');
-  const [selPriority, setSelPriority] = useState('');
-  const [note, setNote] = useState('');
+  const cachedConcern = id ? api.getCached(`/concerns/${id}`) : null;
+  const [concern, setConcern] = useState(() => cachedConcern || null);
+  const [loading, setLoading] = useState(() => !cachedConcern);
+  const [selStatus, setSelStatus] = useState(() => cachedConcern?.status || '');
+  const [selCategory, setSelCategory] = useState(() => cachedConcern?.category || '');
+  const [selPriority, setSelPriority] = useState(() => cachedConcern?.priority || '');
+  const [note, setNote] = useState(() => cachedConcern?.admin_notes || '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 

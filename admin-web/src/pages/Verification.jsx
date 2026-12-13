@@ -88,8 +88,6 @@ function UserAvatar({ user, className, style }) {
 
 export default function Verification() {
   const toast = useToast();
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState('pending');
   const [reason, setReason] = useState('');
@@ -98,9 +96,19 @@ export default function Verification() {
   const [idImgError, setIdImgError] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [counts, setCounts] = useState({ pending: 0, verified: 0, rejected: 0, unverified: 0, all: 0 });
+  const [counts, setCounts] = useState(() =>
+    api.getCached('/users/verification-stats') || { pending: 0, verified: 0, rejected: 0, unverified: 0, all: 0 }
+  );
   const [itemsPerPage, setItemsPerPage] = useFitPagination(8, 54, counts?.pending > 0 ? 340 : 280, 5);
-  const [totalUsers, setTotalUsers] = useState(0);
+  const initialUsersCache = api.getCached('/users', {
+    page: 1,
+    limit: itemsPerPage,
+    search: '',
+    status: 'pending',
+  });
+  const [users, setUsers] = useState(() => initialUsersCache?.data || []);
+  const [totalUsers, setTotalUsers] = useState(() => initialUsersCache?.total || 0);
+  const [loading, setLoading] = useState(() => !initialUsersCache);
 
   const loadData = (showSkeleton = false) => {
     if (showSkeleton) setLoading(true);
@@ -124,7 +132,19 @@ export default function Verification() {
   };
 
   useEffect(() => {
-    loadData(true);
+    const params = {
+      page,
+      limit: itemsPerPage,
+      search,
+      status: filter === 'all' ? '' : filter,
+    };
+    const cached = api.getCached('/users', params);
+    if (cached) {
+      setUsers(cached.data || []);
+      setTotalUsers(cached.total || 0);
+      setLoading(false);
+    }
+    loadData(!cached);
     const interval = setInterval(() => loadData(false), 30000); // Auto-refresh every 30 seconds
     return () => clearInterval(interval);
   }, [page, itemsPerPage, search, filter]);

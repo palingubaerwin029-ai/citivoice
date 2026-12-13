@@ -40,7 +40,9 @@ export default function App() {
 
   const [loading, setLoading] = useState(() => {
     const token = localStorage.getItem('cv_token');
-    return !!token;
+    const saved = localStorage.getItem('cv_user');
+    // Only block with LoadingScreen if we have a token but no cached user profile yet
+    return Boolean(token && !saved);
   });
 
   const [theme, setTheme] = useState(localStorage.getItem('cv_theme') || 'dark');
@@ -128,6 +130,7 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem('cv_token');
     localStorage.removeItem('cv_user');
+    api.clearCache();
     setUser(null);
     disconnectSocket();
     window.location.href = '/login';

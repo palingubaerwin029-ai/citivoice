@@ -17,8 +17,9 @@ const EMPTY = { name: '' };
 export default function Barangays() {
   const navigate = useNavigate();
   const toast = useToast();
-  const [barangays, setBarangays] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedBarangays = api.getCached('/barangays');
+  const [barangays, setBarangays] = useState(() => (Array.isArray(cachedBarangays) ? cachedBarangays : []));
+  const [loading, setLoading] = useState(() => !cachedBarangays);
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(EMPTY);

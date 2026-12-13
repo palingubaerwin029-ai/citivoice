@@ -38,7 +38,10 @@ export default function Concerns() {
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [barangayFilter, setBarangayFilter] = useState(initialBarangay);
-  const [barangays, setBarangays] = useState([]);
+  const [barangays, setBarangays] = useState(() => {
+    const cached = api.getCached('/barangays');
+    return Array.isArray(cached) ? cached : [];
+  });
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [concernPage, setConcernPage] = useState(1);
@@ -47,11 +50,21 @@ export default function Concerns() {
   const [lightboxTitle, setLightboxTitle] = useState('');
   const navigate = useNavigate();
 
-  // Instant initial state from cache if available and matching no-filter default
-  const isDefaultFilter = initialBarangay === 'All' && !initialSearch && initialStatus === 'All';
-  const [concerns, setConcerns] = useState(() => (isDefaultFilter ? memCache.data || [] : []));
-  const [totalConcerns, setTotalConcerns] = useState(() => (isDefaultFilter ? memCache.total || 0 : 0));
-  const [loading, setLoading] = useState(() => (isDefaultFilter ? !memCache.data : true));
+  const initialParams = {
+    page: 1,
+    limit: itemsPerPage,
+    search: initialSearch,
+    status: initialStatus === 'All' ? '' : initialStatus,
+    barangay: initialBarangay === 'All' ? '' : initialBarangay,
+  };
+  const initialCached = api.getCached('/concerns', initialParams) || (
+    initialBarangay === 'All' && !initialSearch && initialStatus === 'All' && memCache.data
+      ? { data: memCache.data, total: memCache.total }
+      : null
+  );
+  const [concerns, setConcerns] = useState(() => initialCached?.data || []);
+  const [totalConcerns, setTotalConcerns] = useState(() => initialCached?.total || 0);
+  const [loading, setLoading] = useState(() => !initialCached);
   const [loadError, setLoadError] = useState(null);
 
   // Load barangays list for dropdown
@@ -136,8 +149,22 @@ export default function Concerns() {
   useEffect(() => {
     connectSocket();
 
-    // Show skeleton if loading or empty
-    const hasData = concerns.length > 0;
+    const params = {
+      page: concernPage,
+      limit: itemsPerPage,
+      search: debouncedSearch,
+      status: statusFilter === 'All' ? '' : statusFilter,
+      barangay: barangayFilter === 'All' ? '' : barangayFilter,
+    };
+    const cached = api.getCached('/concerns', params);
+    if (cached) {
+      setConcerns(cached.data || []);
+      setTotalConcerns(cached.total || 0);
+      setLoading(false);
+    }
+
+    // Only show skeleton if we have neither cached nor currently displayed data
+    const hasData = Boolean(cached) || concerns.length > 0;
     loadData(!hasData);
 
     const onNewConcern = () => {
