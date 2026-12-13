@@ -375,7 +375,7 @@ export default function Concerns() {
           >
             <span className={cStyles.legendDot} style={{ background: '#06B6D4' }} />
             <span className={cStyles.legendName}>Accepted</span>
-            <span className={cStyles.legendDesc}>— Validated & queued for dispatch</span>
+            <span className={cStyles.legendDesc}>— Validated by PIO & queued for dispatch</span>
           </div>
           <div
             className={cStyles.legendItem}

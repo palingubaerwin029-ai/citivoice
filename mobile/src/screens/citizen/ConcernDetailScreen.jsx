@@ -1346,7 +1346,7 @@ function buildTimeline(c, t, history = []) {
   }
 
   if (c.status === 'Accepted' || c.status === 'In Progress' || c.status === 'Resolved') {
-    steps.push({ event: t('concernAccepted') || 'Concern accepted by City Hall', date: fmt(c.updated_at) });
+    steps.push({ event: t('concernAccepted') || 'Accepted by Kabankalan City PIO', date: fmt(c.updated_at) });
   }
   if (c.status === 'In Progress' || c.status === 'Resolved' || c.status === 'Rejected') {
     steps.push({ event: t('assignedToTeam'), date: fmt(c.updated_at) });

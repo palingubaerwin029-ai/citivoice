@@ -934,8 +934,8 @@ const getIncidentBarangay = (concern) => {
 - Keep the tone proud, professional, and reassuring.`;
       } else if (targetStatus === 'Accepted') {
         statusInstructions = `Requirements for ACCEPTED status:
-- Confirm that the citizen's report has been officially reviewed and ACCEPTED by Kabankalan City Hall.
-- State that it has been validated and queued for scheduling with the assigned municipal department (${concern.department || 'City Administration'}).
+- Confirm that the citizen's report has been officially reviewed and ACCEPTED by the Public Information Office (PIO) of Kabankalan City.
+- State that it has been validated and endorsed for scheduling with the assigned municipal department (${concern.department || 'City Administration'}).
 - Reassure the citizen that they will be notified as soon as field crews are dispatched.
 - Thank the citizen for helping improve the community.`;
       } else if (targetStatus === 'Rejected') {
@@ -1000,11 +1000,11 @@ Write 2-4 sentences maximum. Be professional, reassuring, and direct. Do not use
 
     if (targetStatus === 'Accepted') {
       const acceptedTemplates = {
-        'Road & Infrastructure': `Thank you for your report regarding "${concern.title}". Your concern has been reviewed and officially accepted by Kabankalan City Hall and forwarded to the City Engineer's Office (CEO) for scheduling. You will receive another update once a field team is dispatched.`,
-        Electricity: `Your report regarding "${concern.title}" has been reviewed and officially accepted. It has been endorsed to NOCECO for inspection and repair scheduling. Thank you for alerting the city.`,
-        Drainage: `Thank you for reporting "${concern.title}". Your concern has been officially accepted and queued with the City Engineer's Office (CEO) Drainage Maintenance team for scheduling. We will notify you once work begins.`,
-        'Waste & Sanitation': `Your report regarding "${concern.title}" has been reviewed and officially accepted. It has been queued with CENRO for collection and cleanup scheduling. Thank you for helping keep Kabankalan clean.`,
-        Other: `Thank you for submitting your report regarding "${concern.title}". Your concern has been verified and officially accepted by Kabankalan City Hall and is now queued for departmental action.`,
+        'Road & Infrastructure': `Thank you for your report regarding "${concern.title}". Your concern has been reviewed and officially accepted by the Public Information Office (PIO) of Kabankalan City and endorsed to the City Engineer's Office (CEO) for scheduling. You will receive another update once a field team is dispatched.`,
+        Electricity: `Your report regarding "${concern.title}" has been reviewed and officially accepted by the Public Information Office (PIO) of Kabankalan City. It has been endorsed to NOCECO for inspection and repair scheduling. Thank you for alerting the city.`,
+        Drainage: `Thank you for reporting "${concern.title}". Your concern has been officially accepted by the Public Information Office (PIO) of Kabankalan City and endorsed to the City Engineer's Office (CEO) Drainage Maintenance team for scheduling. We will notify you once work begins.`,
+        'Waste & Sanitation': `Your report regarding "${concern.title}" has been reviewed and officially accepted by the Public Information Office (PIO) of Kabankalan City and endorsed to CENRO for collection and cleanup scheduling. Thank you for helping keep Kabankalan clean.`,
+        Other: `Thank you for submitting your report regarding "${concern.title}". Your concern has been verified and officially accepted by the Public Information Office (PIO) of Kabankalan City and is now queued for departmental action.`,
       };
       const template = acceptedTemplates[concern.category] || acceptedTemplates['Other'];
       return res.json({ response: template, source: 'template', status: 'Accepted' });

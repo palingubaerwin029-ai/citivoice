@@ -395,7 +395,7 @@ export default function ConcernDetail() {
       });
     }
     if (['Accepted', 'In Progress', 'Resolved'].includes(c.status))
-      steps.push({ event: 'Concern accepted by City Hall', date: fmtDateShort(c.updated_at) });
+      steps.push({ event: 'Accepted by Kabankalan City PIO', date: fmtDateShort(c.updated_at) });
     if (['In Progress', 'Resolved', 'Rejected'].includes(c.status))
       steps.push({ event: 'Assigned to team', date: fmtDateShort(c.updated_at) });
     if (c.status === 'Resolved') {
@@ -1168,7 +1168,7 @@ export default function ConcernDetail() {
                   >
                     <span className={cd.legendDot} style={{ background: '#06B6D4' }} />
                     <span className={cd.legendName}>Accepted</span>
-                    <span className={cd.legendDesc}>— Validated & queued for dispatch</span>
+                    <span className={cd.legendDesc}>— Validated by PIO & queued for dispatch</span>
                   </div>
                   <div
                     className={cd.legendItem}
