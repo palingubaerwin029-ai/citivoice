@@ -33,6 +33,7 @@ export default function HomeScreen({ navigation }) {
   const FILTER_COLOR = {
     all: colors.primaryLight,
     Pending: colors.statusPending,
+    Accepted: colors.statusAccepted,
     'In Progress': colors.statusInProgress,
     Resolved: colors.statusResolved,
     Rejected: colors.statusRejected,
@@ -70,6 +71,7 @@ export default function HomeScreen({ navigation }) {
     () => ({
       total: myStats?.total ?? safeConcerns.length,
       pending: myStats?.pending ?? safeConcerns.filter((c) => c.status === 'Pending').length,
+      accepted: myStats?.accepted ?? safeConcerns.filter((c) => c.status === 'Accepted').length,
       inProgress: myStats?.inProgress ?? safeConcerns.filter((c) => c.status === 'In Progress').length,
       resolved: myStats?.resolved ?? safeConcerns.filter((c) => c.status === 'Resolved').length,
       rejected: myStats?.rejected ?? safeConcerns.filter((c) => c.status === 'Rejected').length,
@@ -256,6 +258,13 @@ export default function HomeScreen({ navigation }) {
                   color: colors.statusPending,
                 },
                 {
+                  key: 'Accepted',
+                  label: t('accepted') || 'Accepted',
+                  value: stats.accepted,
+                  icon: 'thumbs-up-outline',
+                  color: colors.statusAccepted,
+                },
+                {
                   key: 'In Progress',
                   label: t('active'),
                   value: stats.inProgress,
@@ -314,11 +323,13 @@ export default function HomeScreen({ navigation }) {
                   ? `${stats.total} ${stats.total !== 1 ? t('concerns') : t('concern')}`
                   : activeFilter === 'Pending'
                     ? `${stats.pending} ${stats.pending !== 1 ? t('concerns') : t('concern')}`
-                    : activeFilter === 'In Progress'
-                      ? `${stats.inProgress} ${stats.inProgress !== 1 ? t('concerns') : t('concern')}`
-                      : activeFilter === 'Resolved'
-                        ? `${stats.resolved} ${stats.resolved !== 1 ? t('concerns') : t('concern')}`
-                        : `${stats.rejected} ${stats.rejected !== 1 ? t('concerns') : t('concern')}`}
+                    : activeFilter === 'Accepted'
+                      ? `${stats.accepted} ${stats.accepted !== 1 ? t('concerns') : t('concern')}`
+                      : activeFilter === 'In Progress'
+                        ? `${stats.inProgress} ${stats.inProgress !== 1 ? t('concerns') : t('concern')}`
+                        : activeFilter === 'Resolved'
+                          ? `${stats.resolved} ${stats.resolved !== 1 ? t('concerns') : t('concern')}`
+                          : `${stats.rejected} ${stats.rejected !== 1 ? t('concerns') : t('concern')}`}
               </Text>
               {activeFilter !== 'all' && (
                 <TouchableOpacity

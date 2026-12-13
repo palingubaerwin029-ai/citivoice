@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS concerns (
   description        TEXT          NOT NULL,
   category           VARCHAR(100)  NOT NULL,
   priority           ENUM('High','Medium','Low') NOT NULL DEFAULT 'Medium',
-  status             ENUM('Pending','In Progress','Resolved','Rejected') NOT NULL DEFAULT 'Pending',
+  status             ENUM('Pending','Accepted','In Progress','Resolved','Rejected') NOT NULL DEFAULT 'Pending',
   image_url          TEXT          DEFAULT NULL,
   resolved_image_url TEXT          DEFAULT NULL,
   location_address   TEXT          DEFAULT NULL,

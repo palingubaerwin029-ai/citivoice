@@ -47,7 +47,7 @@ export default function ConcernDetailScreen({ route, navigation }) {
 
   const concern = contextConcern || fetchedConcern;
   const isOwner = concern?.user_id === user?.id;
-  const canEdit = isOwner && (concern?.status === 'Pending' || concern?.status === 'In Progress');
+  const canEdit = isOwner && (concern?.status === 'Pending' || concern?.status === 'Accepted' || concern?.status === 'In Progress');
   const canDelete = isOwner && concern?.status === 'Pending';
   const [modalImageUri, setModalImageUri] = useState(null);
 
@@ -1345,6 +1345,9 @@ function buildTimeline(c, t, history = []) {
     });
   }
 
+  if (c.status === 'Accepted' || c.status === 'In Progress' || c.status === 'Resolved') {
+    steps.push({ event: t('concernAccepted') || 'Concern accepted by City Hall', date: fmt(c.updated_at) });
+  }
   if (c.status === 'In Progress' || c.status === 'Resolved' || c.status === 'Rejected') {
     steps.push({ event: t('assignedToTeam'), date: fmt(c.updated_at) });
   }

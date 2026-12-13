@@ -49,6 +49,7 @@ function UserAvatar({ user, className, style }) {
 }
 const SC = {
   Pending: '#F59E0B',
+  Accepted: '#06B6D4',
   'In Progress': '#3B82F6',
   Resolved: '#10B981',
   Rejected: '#EF4444',

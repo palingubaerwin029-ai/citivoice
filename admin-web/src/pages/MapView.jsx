@@ -44,6 +44,7 @@ L.Icon.Default.mergeOptions({
 
 const STATUS_COLORS = {
   Pending: '#FFB800',
+  Accepted: '#06B6D4',
   'In Progress': '#1A6BFF',
   Resolved: '#00D4AA',
   Rejected: '#FF4444',
@@ -428,6 +429,7 @@ export function MapView() {
 
   const counts = {
     pending: concernsList.filter((c) => c.status === 'Pending').length,
+    accepted: concernsList.filter((c) => c.status === 'Accepted').length,
     inProgress: concernsList.filter((c) => c.status === 'In Progress').length,
     resolved: concernsList.filter((c) => c.status === 'Resolved').length,
     highPriority: concernsList.filter((c) => c.priority === 'High' && c.status !== 'Resolved').length,
@@ -481,6 +483,11 @@ export function MapView() {
           <div>
             <div style={{ fontSize: 16, fontWeight: 800, color: '#FFB800' }}>{counts.pending}</div>
             <div style={{ fontSize: 10, color: '#8899BB' }}>Pending</div>
+          </div>
+          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)' }} />
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#06B6D4' }}>{counts.accepted}</div>
+            <div style={{ fontSize: 10, color: '#8899BB' }}>Accepted</div>
           </div>
           <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)' }} />
           <div>
@@ -602,6 +609,15 @@ export function MapView() {
             </div>
             <div
               className={s.legendRow}
+              onClick={() => setFilter(filter === 'Accepted' ? 'All' : 'Accepted')}
+              style={{ cursor: 'pointer', opacity: filter !== 'All' && filter !== 'Accepted' ? 0.4 : 1 }}
+              title="Click to filter Accepted"
+            >
+              <span className={s.legendDot} style={{ background: '#06B6D4' }} />
+              <span className={s.legendText}>Accepted</span>
+            </div>
+            <div
+              className={s.legendRow}
               onClick={() => setFilter(filter === 'In Progress' ? 'All' : 'In Progress')}
               style={{ cursor: 'pointer', opacity: filter !== 'All' && filter !== 'In Progress' ? 0.4 : 1 }}
               title="Click to filter In Progress"
@@ -700,6 +716,7 @@ export function MapView() {
             {[
             { label: 'All', color: '#1A6BFF' },
             { label: 'Pending', color: '#FFB800' },
+            { label: 'Accepted', color: '#06B6D4' },
             { label: 'In Progress', color: '#1A6BFF' },
             { label: 'Resolved', color: '#00D4AA' },
             { label: 'Rejected', color: '#FF4444' },

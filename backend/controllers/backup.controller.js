@@ -360,7 +360,7 @@ const importJsonBackup = async (req, res) => {
 
       const description = typeof c.description === 'string' ? c.description.trim().slice(0, 5000) : '';
       const category = typeof c.category === 'string' ? c.category.trim().slice(0, 100) : 'General';
-      const status = ['Pending', 'In Progress', 'Resolved', 'Rejected'].includes(c.status) ? c.status : 'Pending';
+      const status = ['Pending', 'Accepted', 'In Progress', 'Resolved', 'Rejected'].includes(c.status) ? c.status : 'Pending';
       const priority = ['High', 'Medium', 'Low'].includes(c.priority) ? c.priority : 'Medium';
 
       const locationAddress = typeof c.location_address === 'string'

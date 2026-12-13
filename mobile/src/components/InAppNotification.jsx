@@ -40,6 +40,13 @@ export default function InAppNotification({ notification, onDismiss, onPress }) 
         iconBg: 'rgba(16, 185, 129, 0.16)',
       };
     }
+    if (combined.includes('accepted')) {
+      return {
+        iconName: 'thumbs-up',
+        iconColor: '#06B6D4',
+        iconBg: 'rgba(6, 182, 212, 0.16)',
+      };
+    }
     if (combined.includes('in progress') || combined.includes('progress') || combined.includes('assigned')) {
       return {
         iconName: 'sync-circle',

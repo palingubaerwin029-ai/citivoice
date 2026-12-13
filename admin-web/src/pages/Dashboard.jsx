@@ -21,6 +21,7 @@ import { socket, connectSocket } from '../services/socket';
 
 const STATUS_COLORS = {
   Pending: '#F59E0B',
+  Accepted: '#06B6D4',
   'In Progress': '#3B82F6',
   Resolved: '#10B981',
   Rejected: '#EF4444',
@@ -50,6 +51,7 @@ const TT = {
 const STAT_CONFIGS = [
   { key: 'total', label: 'Total Concerns', icon: '◉', color: '#3B82F6' },
   { key: 'pending', label: 'Pending Review', icon: '◷', color: '#F59E0B' },
+  { key: 'accepted', label: 'Accepted', icon: '✓', color: '#06B6D4' },
   { key: 'inProgress', label: 'In Progress', icon: '◌', color: '#60A5FA' },
   { key: 'resolved', label: 'Resolved', icon: '◉', color: '#10B981' },
   { key: 'rejected', label: 'Rejected', icon: '◎', color: '#EF4444' },
@@ -168,11 +170,12 @@ export default function Dashboard() {
 
   const total = filteredConcerns.length;
   const pending = filteredConcerns.filter((c) => c.status === 'Pending').length;
+  const accepted = filteredConcerns.filter((c) => c.status === 'Accepted').length;
   const inProgress = filteredConcerns.filter((c) => c.status === 'In Progress').length;
   const resolved = filteredConcerns.filter((c) => c.status === 'Resolved').length;
   const rejected = filteredConcerns.filter((c) => c.status === 'Rejected').length;
   const rate = total ? Math.round((resolved / total) * 100) : 0;
-  const stats = { total, pending, inProgress, resolved, rejected, rate };
+  const stats = { total, pending, accepted, inProgress, resolved, rejected, rate };
 
   const catData = Object.entries(
     filteredConcerns.reduce((a, c) => {
@@ -319,6 +322,7 @@ export default function Dashboard() {
             onClick={() => {
               if (cfg.key === 'total') navigate('/concerns');
               else if (cfg.key === 'pending') navigate('/concerns?status=Pending');
+              else if (cfg.key === 'accepted') navigate('/concerns?status=Accepted');
               else if (cfg.key === 'inProgress') navigate('/concerns?status=In Progress');
               else if (cfg.key === 'resolved') navigate('/concerns?status=Resolved');
               else if (cfg.key === 'rejected') navigate('/concerns?status=Rejected');

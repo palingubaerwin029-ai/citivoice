@@ -14,6 +14,7 @@ import { scale, verticalScale, rf, moderateScale } from '../../utils/responsive'
 const FILTER_KEYS = [
   { key: 'All', tKey: 'all', icon: 'apps-outline' },
   { key: 'Pending', tKey: 'pending', icon: 'time-outline' },
+  { key: 'Accepted', tKey: 'accepted', icon: 'thumbs-up-outline' },
   { key: 'In Progress', tKey: 'active', icon: 'refresh-outline' },
   { key: 'Resolved', tKey: 'resolved', icon: 'checkmark-circle-outline' },
   { key: 'Rejected', tKey: 'rejected', icon: 'close-circle-outline' },
@@ -25,6 +26,7 @@ export default function MyConcernsScreen({ navigation }) {
   const STATUS_COLORS = {
     All: colors.primaryLight,
     Pending: colors.statusPending,
+    Accepted: colors.statusAccepted,
     'In Progress': colors.primary,
     Resolved: colors.accent,
     Rejected: colors.statusRejected,

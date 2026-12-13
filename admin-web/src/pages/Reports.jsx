@@ -162,6 +162,7 @@ export default function Reports() {
           key,
           label,
           pending: 0,
+          accepted: 0,
           inProgress: 0,
           resolved: 0,
           reject: 0,
@@ -172,6 +173,7 @@ export default function Reports() {
 
       const st = (c.status || '').toLowerCase();
       if (st === 'pending') groups[key].pending++;
+      else if (st === 'accepted') groups[key].accepted++;
       else if (st === 'in progress') groups[key].inProgress++;
       else if (st === 'resolved') groups[key].resolved++;
       else if (st === 'rejected' || st === 'reject') groups[key].reject++;
@@ -465,18 +467,19 @@ export default function Reports() {
             <table className={r.excelFormatTable}>
               <thead>
                 <tr className={r.excelFormatHeader}>
-                  <th style={{ width: '30%', textAlign: 'left', paddingLeft: 24 }}>Date</th>
-                  <th style={{ width: '14%', textAlign: 'center' }}>Pending</th>
-                  <th style={{ width: '14%', textAlign: 'center' }}>In Progress</th>
-                  <th style={{ width: '14%', textAlign: 'center' }}>Resolved</th>
-                  <th style={{ width: '14%', textAlign: 'center' }}>Reject</th>
-                  <th style={{ width: '14%', textAlign: 'center' }}>Total</th>
+                  <th style={{ width: '28%', textAlign: 'left', paddingLeft: 24 }}>Date</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>Pending</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>Accepted</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>In Progress</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>Resolved</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>Reject</th>
+                  <th style={{ width: '12%', textAlign: 'center' }}>Total</th>
                 </tr>
               </thead>
               <tbody>
                 {aggregatedRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-3)' }}>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-3)' }}>
                       No matching records found for the selected filters.
                     </td>
                   </tr>
@@ -503,6 +506,18 @@ export default function Reports() {
                               </span>
                             </td>
                             <td style={{ textAlign: 'center' }}>
+                              <span
+                                className={row.accepted > 0 ? r.cellInProgress : r.cellZero}
+                                style={
+                                  row.accepted > 0
+                                    ? { background: 'rgba(6, 182, 212, 0.15)', color: '#06B6D4' }
+                                    : undefined
+                                }
+                              >
+                                {row.accepted}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
                               <span className={row.inProgress > 0 ? r.cellInProgress : r.cellZero}>
                                 {row.inProgress}
                               </span>
@@ -525,7 +540,7 @@ export default function Reports() {
                           {/* Inline Expanded Items for this Date / Month */}
                           {isExpanded && (
                             <tr className={s.noPrint}>
-                              <td colSpan={6} style={{ padding: '16px 24px', background: 'var(--surface-2)' }}>
+                              <td colSpan={7} style={{ padding: '16px 24px', background: 'var(--surface-2)' }}>
                                 <div style={{ marginBottom: 8, fontWeight: 700, fontSize: 12.5, color: 'var(--text-2)' }}>
                                   Concerns filed in {row.label} ({row.items.length}):
                                 </div>
@@ -564,19 +579,23 @@ export default function Reports() {
                                             background:
                                               item.status === 'Resolved'
                                                 ? 'rgba(16, 185, 129, 0.15)'
-                                                : item.status === 'In Progress'
-                                                  ? 'rgba(59, 130, 246, 0.15)'
-                                                  : item.status === 'Rejected'
-                                                    ? 'rgba(239, 68, 68, 0.15)'
-                                                    : 'rgba(245, 158, 11, 0.15)',
+                                                : item.status === 'Accepted'
+                                                  ? 'rgba(6, 182, 212, 0.15)'
+                                                  : item.status === 'In Progress'
+                                                    ? 'rgba(59, 130, 246, 0.15)'
+                                                    : item.status === 'Rejected'
+                                                      ? 'rgba(239, 68, 68, 0.15)'
+                                                      : 'rgba(245, 158, 11, 0.15)',
                                             color:
                                               item.status === 'Resolved'
                                                 ? '#059669'
-                                                : item.status === 'In Progress'
-                                                  ? '#2563eb'
-                                                  : item.status === 'Rejected'
-                                                    ? '#dc2626'
-                                                    : '#d97706',
+                                                : item.status === 'Accepted'
+                                                  ? '#06B6D4'
+                                                  : item.status === 'In Progress'
+                                                    ? '#2563eb'
+                                                    : item.status === 'Rejected'
+                                                      ? '#dc2626'
+                                                      : '#d97706',
                                           }}
                                         >
                                           {item.status}

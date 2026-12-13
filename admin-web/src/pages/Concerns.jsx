@@ -11,12 +11,13 @@ import NotificationBell from '../components/NotificationBell';
 
 const STATUS_COLORS = {
   Pending: '#FFB800',
+  Accepted: '#06B6D4',
   'In Progress': '#1A6BFF',
   Resolved: '#00D4AA',
   Rejected: '#FF4444',
 };
 const PRIORITY_COLORS = { High: '#FF4444', Medium: '#FFB800', Low: '#00D4AA' };
-const STATUSES = ['All', 'Pending', 'In Progress', 'Resolved', 'Rejected'];
+const STATUSES = ['All', 'Pending', 'Accepted', 'In Progress', 'Resolved', 'Rejected'];
 const PRIORITIES = ['All', 'High', 'Medium', 'Low'];
 
 // In-memory cache for instant zero-lag rendering when navigating back to Concerns
@@ -362,6 +363,19 @@ export default function Concerns() {
             <span className={cStyles.legendDot} style={{ background: '#FFB800' }} />
             <span className={cStyles.legendName}>Pending</span>
             <span className={cStyles.legendDesc}>— Awaiting review & dispatch</span>
+          </div>
+          <div
+            className={cStyles.legendItem}
+            style={{ cursor: 'pointer' }}
+            title="Click to filter by Accepted"
+            onClick={() => {
+              setStatusFilter('Accepted');
+              setConcernPage(1);
+            }}
+          >
+            <span className={cStyles.legendDot} style={{ background: '#06B6D4' }} />
+            <span className={cStyles.legendName}>Accepted</span>
+            <span className={cStyles.legendDesc}>— Validated & queued for dispatch</span>
           </div>
           <div
             className={cStyles.legendItem}

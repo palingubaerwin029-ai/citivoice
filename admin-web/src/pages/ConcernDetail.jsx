@@ -8,6 +8,7 @@ import cd from '../styles/ConcernDetail.module.css';
 
 const SC = {
   Pending: '#F59E0B',
+  Accepted: '#06B6D4',
   'In Progress': '#3B82F6',
   Resolved: '#10B981',
   Rejected: '#EF4444',
@@ -15,6 +16,7 @@ const SC = {
 const PC = { High: '#EF4444', Medium: '#F59E0B', Low: '#10B981' };
 const STATUSES = [
   { key: 'Pending', icon: '⏳', label: 'Pending' },
+  { key: 'Accepted', icon: '👍', label: 'Accepted' },
   { key: 'In Progress', icon: '🔄', label: 'In Progress' },
   { key: 'Resolved', icon: '✅', label: 'Resolved' },
   { key: 'Rejected', icon: '❌', label: 'Rejected' },
@@ -22,9 +24,10 @@ const STATUSES = [
 
 const STATUS_ORDER = {
   Pending: 0,
-  'In Progress': 1,
-  Resolved: 2,
-  Rejected: 2,
+  Accepted: 1,
+  'In Progress': 2,
+  Resolved: 3,
+  Rejected: 3,
 };
 
 const CATEGORIES = [
@@ -344,8 +347,8 @@ export default function ConcernDetail() {
       // Do not auto-generate AI response for Rejected; admin selects or enters a valid rejection reason
     }
 
-    // Auto-rewrite the official response for In Progress and Resolved (not Rejected)
-    if (['In Progress', 'Resolved'].includes(statusKey)) {
+    // Auto-rewrite the official response for Accepted, In Progress, and Resolved (not Rejected)
+    if (['Accepted', 'In Progress', 'Resolved'].includes(statusKey)) {
       await handleAiGenerate(true, statusKey);
     }
   };
@@ -391,6 +394,8 @@ export default function ConcernDetail() {
         });
       });
     }
+    if (['Accepted', 'In Progress', 'Resolved'].includes(c.status))
+      steps.push({ event: 'Concern accepted by City Hall', date: fmtDateShort(c.updated_at) });
     if (['In Progress', 'Resolved', 'Rejected'].includes(c.status))
       steps.push({ event: 'Assigned to team', date: fmtDateShort(c.updated_at) });
     if (c.status === 'Resolved') {
@@ -1154,6 +1159,16 @@ export default function ConcernDetail() {
                     <span className={cd.legendDot} style={{ background: '#FFB800' }} />
                     <span className={cd.legendName}>Pending</span>
                     <span className={cd.legendDesc}>— Awaiting review & dispatch</span>
+                  </div>
+                  <div
+                    className={cd.legendItem}
+                    onClick={() => !isStatusDisabled('Accepted') && handleSelectStatus('Accepted')}
+                    style={{ cursor: isStatusDisabled('Accepted') ? 'default' : 'pointer' }}
+                    title={isStatusDisabled('Accepted') ? undefined : 'Click to select Accepted'}
+                  >
+                    <span className={cd.legendDot} style={{ background: '#06B6D4' }} />
+                    <span className={cd.legendName}>Accepted</span>
+                    <span className={cd.legendDesc}>— Validated & queued for dispatch</span>
                   </div>
                   <div
                     className={cd.legendItem}

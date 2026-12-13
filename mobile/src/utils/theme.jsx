@@ -26,6 +26,7 @@ export const DARK_COLORS = {
 
   // Status
   statusPending: '#F59E0B',
+  statusAccepted: '#06B6D4',
   statusInProgress: '#3B82F6',
   statusResolved: '#10B981',
   statusRejected: '#EF4444',
@@ -70,6 +71,7 @@ export const LIGHT_COLORS = {
 
   // Status
   statusPending: '#D97706',
+  statusAccepted: '#0891B2',
   statusInProgress: '#2563EB',
   statusResolved: '#059669',
   statusRejected: '#DC2626',
@@ -219,6 +221,13 @@ export const getStatusConfig = (colors) => ({
     border: colors.statusPending + '33',
     icon: 'time-outline',
     label: 'Pending',
+  },
+  Accepted: {
+    color: colors.statusAccepted,
+    bg: colors.statusAccepted + '1F',
+    border: colors.statusAccepted + '33',
+    icon: 'thumbs-up-outline',
+    label: 'Accepted',
   },
   'In Progress': {
     color: colors.statusInProgress,

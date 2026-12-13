@@ -107,6 +107,14 @@ const autoMigrate = async () => {
       await pool.query('ALTER TABLE concerns ADD COLUMN edit_count INT NOT NULL DEFAULT 0 AFTER admin_viewed_at, ADD COLUMN last_edited_at DATETIME DEFAULT NULL AFTER edit_count');
       console.log('✅ [AutoMigrate] Added concerns.edit_count and last_edited_at');
     }
+
+    // 8. Ensure concerns.status ENUM includes 'Accepted'
+    const [statusCols] = await pool.query("SHOW COLUMNS FROM concerns LIKE 'status'");
+    if (statusCols.length > 0 && !String(statusCols[0].Type || '').includes("'Accepted'")) {
+      console.log("➕ [AutoMigrate] Adding 'Accepted' to concerns.status ENUM...");
+      await pool.query("ALTER TABLE concerns MODIFY COLUMN status ENUM('Pending','Accepted','In Progress','Resolved','Rejected') NOT NULL DEFAULT 'Pending'");
+      console.log("✅ [AutoMigrate] Added 'Accepted' to concerns.status ENUM");
+    }
   } catch (err) {
     console.warn('⚠️ [AutoMigrate] Schema sync notice:', err.message);
   }

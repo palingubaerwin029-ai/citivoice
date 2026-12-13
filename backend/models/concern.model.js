@@ -83,6 +83,7 @@ const selectConcernStats = async (userId = null) => {
     SELECT 
       COUNT(*) as total,
       SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) as pending,
+      SUM(CASE WHEN status = 'Accepted' THEN 1 ELSE 0 END) as accepted,
       SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END) as inProgress,
       SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) as resolved,
       SUM(CASE WHEN status = 'Rejected' THEN 1 ELSE 0 END) as rejected,
@@ -99,6 +100,7 @@ const selectConcernStats = async (userId = null) => {
   return {
     total: Number(r.total || 0),
     pending: Number(r.pending || 0),
+    accepted: Number(r.accepted || 0),
     inProgress: Number(r.inProgress || 0),
     resolved: Number(r.resolved || 0),
     rejected: Number(r.rejected || 0),

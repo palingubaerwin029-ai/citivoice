@@ -143,13 +143,13 @@ const findSimilarConcerns = (targetConcern, allConcerns, options = {}) => {
     const combinedScore = textScore * 0.6 + geoScore * 0.25 + categoryBonus * 0.15;
 
     // Determine match type:
-    // A 'duplicate' requires genuine subject matter match AND an active previous concern ('Pending' or 'In Progress').
+    // A 'duplicate' requires genuine subject matter match AND an active previous concern ('Pending', 'Accepted', or 'In Progress').
     // If the candidate concern is already 'Resolved' or 'Rejected', treat as 'related' (historical/recurring)
     // rather than an active duplicate so recurring or resolved issues are not erroneously closed or ignored.
     let matchType = 'related';
 
     const isSameCategory = c.category === targetConcern.category;
-    const isCandidateActive = !c.status || ['Pending', 'In Progress'].includes(c.status);
+    const isCandidateActive = !c.status || ['Pending', 'Accepted', 'In Progress'].includes(c.status);
 
     if (textScore >= 0.85) {
       // Overwhelming text similarity -> duplicate if candidate is active, otherwise related
