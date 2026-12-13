@@ -629,6 +629,15 @@ const editConcern = async (req, res) => {
           error: `Cannot revert status from "${concern.status}" to previous status "${status}"`,
         });
       }
+      if (status === 'Resolved') {
+        const clearingPhoto = req.body.resolved_image_url === null || req.body.resolved_image_url === 'null';
+        const hasProofPhoto = Boolean(req.file || (concern.resolved_image_url && !clearingPhoto));
+        if (!hasProofPhoto) {
+          return res.status(400).json({
+            error: 'A Proof of Completion photo is required to mark a concern as Resolved.',
+          });
+        }
+      }
       fields.push('status = ?');
       values.push(status);
 

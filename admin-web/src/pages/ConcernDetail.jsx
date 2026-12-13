@@ -242,6 +242,11 @@ export default function ConcernDetail() {
       toast.warning('Please select or provide a valid reason for rejecting this concern.');
       return;
     }
+    const hasProofPhoto = Boolean(resolvedFile || (concern?.resolved_image_url && !clearResolvedImage));
+    if (selStatus === 'Resolved' && !hasProofPhoto) {
+      toast.warning('Please attach a Proof of Completion photo before marking this concern as Resolved.');
+      return;
+    }
     setSaving(true);
     try {
       let body;
@@ -1360,14 +1365,28 @@ export default function ConcernDetail() {
                 />
               </div>
 
-              {/* Proof of Work Image Upload (Hidden when concern is Rejected) */}
-              {selStatus !== 'Rejected' && (
+              {/* Proof of Completion Photo Upload (Shown and Required ONLY when status is Resolved) */}
+              {selStatus === 'Resolved' && (
                 <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginBottom: 14 }}>
-                  <div className={s.sectionLabel} style={{ marginBottom: 4 }}>
-                    📸 {selStatus === 'Resolved' ? 'Proof of Completion Photo' : 'Attach Status Photo'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <div className={s.sectionLabel} style={{ marginBottom: 0 }}>
+                      📸 Proof of Completion Photo
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        padding: '1px 6px',
+                        borderRadius: 4,
+                        background: 'rgba(16, 185, 129, 0.15)',
+                        color: '#10B981',
+                        fontWeight: 700,
+                      }}
+                    >
+                      Required
+                    </span>
                   </div>
                 <div style={{ fontSize: 11, color: 'var(--text-3)', marginBottom: 8 }}>
-                  Attach proof photo showing work progress or resolution.
+                  Attach a verified photo showing completed work to resolve this concern.
                 </div>
 
                 {concern.resolved_image_url && !resolvedPreview && !clearResolvedImage && (
