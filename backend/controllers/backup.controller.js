@@ -37,9 +37,71 @@ const getBackupStatus = async (req, res) => {
   }
 };
 
+// ── Helper: Require Super Admin role OR valid Super Admin password ────────────
+const verifySuperAdminOrPassword = async (req) => {
+  const [currentRows] = await pool.query(
+    "SELECT id, is_super_admin FROM users WHERE id = ? AND role = 'admin' LIMIT 1",
+    [req.user.id]
+  );
+
+  if (currentRows.length === 0) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Unauthorized: Active administrator account required.',
+    };
+  }
+
+  // Super Admins can initiate or enforce backups directly
+  if (Boolean(currentRows[0].is_super_admin)) {
+    return { ok: true, byRole: true };
+  }
+
+  // Regular Admins must provide a valid Super Administrator password
+  const password = req.body?.password;
+  if (!password || typeof password !== 'string' || !password.trim()) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'SUPER_ADMIN_PASSWORD_REQUIRED',
+      error: 'Super Administrator password is required to initiate a backup.',
+    };
+  }
+
+  const trimmed = password.trim();
+  const [superAdmins] = await pool.query(
+    "SELECT id, password_hash FROM users WHERE role = 'admin' AND is_super_admin = 1"
+  );
+
+  for (const sa of superAdmins) {
+    if (sa.password_hash && (await bcrypt.compare(trimmed, sa.password_hash))) {
+      return { ok: true, byPassword: true, authorizedBy: sa.id };
+    }
+  }
+
+  if (process.env.BACKUP_IMPORT_PASSWORD && trimmed === process.env.BACKUP_IMPORT_PASSWORD) {
+    return { ok: true, byMasterPassword: true };
+  }
+
+  return {
+    ok: false,
+    status: 401,
+    code: 'INVALID_SUPER_ADMIN_PASSWORD',
+    error: 'Incorrect Super Administrator password. Backup authorization failed.',
+  };
+};
+
 // ── POST /api/backup/db — trigger a mysqldump now (only if new data or forced) ──
 const triggerDbBackup = async (req, res) => {
   try {
+    const authCheck = await verifySuperAdminOrPassword(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        error: authCheck.error,
+        code: authCheck.code,
+      });
+    }
+
     const force = req.body?.force === true || req.query?.force === 'true';
     if (!force) {
       const status = await backup.checkForNewData();
@@ -79,6 +141,14 @@ const triggerDbBackup = async (req, res) => {
 // ── POST /api/backup/export — export users + concerns as JSON (only if new data or forced)
 const triggerJsonExport = async (req, res) => {
   try {
+    const authCheck = await verifySuperAdminOrPassword(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        error: authCheck.error,
+        code: authCheck.code,
+      });
+    }
+
     const force = req.body?.force === true || req.query?.force === 'true';
     if (!force) {
       const status = await backup.checkForNewData();

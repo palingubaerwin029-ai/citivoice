@@ -422,6 +422,119 @@ function ImportPasswordModal({ targetName, onConfirm, onCancel, loading }) {
   );
 }
 
+// ── Super Admin Password Authorization Modal for Backup Initiation ────────────
+function SuperAdminBackupModal({ type, force, onConfirm, onCancel, loading, errorMessage }) {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [err, setErr] = useState('');
+
+  const displayError = err || errorMessage;
+  const actionLabel = type === 'sql'
+    ? (force ? 'Force DB Backup (SQL)' : 'DB Backup (SQL)')
+    : (force ? 'Force Export Data (JSON)' : 'Export Data (JSON)');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!password.trim()) {
+      setErr('Please enter the Super Administrator password');
+      return;
+    }
+    setErr('');
+    onConfirm(password.trim());
+  };
+
+  return (
+    <div className={s.overlay} onClick={() => !loading && onCancel()}>
+      <div className={s.modal} onClick={(e) => e.stopPropagation()} style={{ width: 440 }}>
+        <div className={s.modalTitle} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--amber)' }}>
+            <IoLockClosedOutline size={20} />
+            Super Admin Authorization Required
+          </span>
+          <button
+            className={s.btnGhost}
+            style={{ padding: 4, borderRadius: '50%', border: 'none', cursor: 'pointer' }}
+            onClick={onCancel}
+            disabled={loading}
+          >
+            <IoCloseOutline size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className={s.modalBody} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.5 }}>
+              Only a <strong>Super Administrator</strong> can directly initiate backups. Enter the Super Administrator password to authorize <strong>{actionLabel}</strong>:
+            </div>
+
+            <div style={{ position: 'relative' }}>
+              <input
+                id="backup-superadmin-password-input"
+                type={showPassword ? 'text' : 'password'}
+                className={s.input}
+                style={{ width: '100%', paddingRight: 40 }}
+                placeholder="Enter Super Administrator password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (err) setErr('');
+                }}
+                autoFocus
+                disabled={loading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((p) => !p)}
+                style={{
+                  position: 'absolute',
+                  right: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-3)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                {showPassword ? <IoEyeOffOutline size={18} /> : <IoEyeOutline size={18} />}
+              </button>
+            </div>
+
+            {displayError && (
+              <div style={{ color: 'var(--red)', fontSize: 12, fontWeight: 500 }}>
+                {displayError}
+              </div>
+            )}
+          </div>
+
+          <div className={s.modalActions} style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className={`${b.btn} ${b.btnGhost}`}
+              onClick={onCancel}
+              disabled={loading}
+            >
+              Cancel
+            </button>
+            <button
+              id="backup-superadmin-confirm-submit"
+              type="submit"
+              className={`${b.btn} ${b.btnPrimary}`}
+              disabled={loading || !password.trim()}
+              style={{ background: 'var(--amber)', color: '#000', fontWeight: 700 }}
+            >
+              {loading ? <span className={b.spinner} /> : <IoShieldCheckmarkOutline size={16} />}
+              <span>{loading ? 'Authorizing…' : 'Authorize & Run Backup'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 // ── Import Instructions Guide Modal ──────────────────────────────────────────
 function ImportGuideModal({ onClose }) {
   const [copiedIndex, setCopiedIndex] = useState(null);
@@ -510,8 +623,9 @@ function ImportGuideModal({ onClose }) {
 }
 
 // ── Main Backup Component ─────────────────────────────────────────────────────
-export default function Backup() {
+export default function Backup({ user }) {
   const { addToast } = useToast();
+  const isSuperAdmin = Boolean(user?.is_super_admin);
   const cachedBackup = api.getCached('/backup');
   const [backups, setBackups] = useState(() => cachedBackup?.backups || []);
   const [loading, setLoading] = useState(() => !cachedBackup);
@@ -521,6 +635,8 @@ export default function Backup() {
   const [downloadingFile, setDownloadingFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [pendingImport, setPendingImport] = useState(null);
+  const [pendingBackupAuth, setPendingBackupAuth] = useState(null);
+  const [backupAuthError, setBackupAuthError] = useState('');
   const [importResult, setImportResult] = useState(null);
   const [showGuide, setShowGuide] = useState(false);
   const [backupStatus, setBackupStatus] = useState(() => cachedBackup?.status || null);
@@ -567,24 +683,41 @@ export default function Backup() {
   }, [fetchBackups]);
 
   // ── Trigger DB backup (SQL) ─────────────────────────────────────────────────
-  const handleDbBackup = async (force = false) => {
+  const handleDbBackup = async (force = false, superAdminPassword = null) => {
     if (!force && backupStatus && !backupStatus.hasNewData) {
       setForcePrompt({ type: 'sql' });
       return;
     }
+    if (!isSuperAdmin && !superAdminPassword) {
+      setForcePrompt(null);
+      setBackupAuthError('');
+      setPendingBackupAuth({ type: 'sql', force });
+      return;
+    }
     setForcePrompt(null);
     setRunningDb(true);
+    setBackupAuthError('');
     try {
-      const res = await api.post('/backup/db', { force });
+      const payload = superAdminPassword ? { force, password: superAdminPassword } : { force };
+      const res = await api.post('/backup/db', payload);
+      setPendingBackupAuth(null);
       if (res.skipped) {
         addToast(res.message || 'No new data entered since last backup. Snapshot skipped.', 'info');
         if (res.status) setBackupStatus(res.status);
       } else {
         addToast(`DB backup created: ${res.backup?.file} (${fmtSize(res.backup?.size)})`, 'success');
         if (res.status) setBackupStatus(res.status);
-        await fetchBackups();
+        await fetchBackups(true);
       }
     } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        setBackupAuthError(err.message || 'Incorrect Super Administrator password.');
+        if (!pendingBackupAuth) {
+          setPendingBackupAuth({ type: 'sql', force });
+        }
+      } else {
+        setPendingBackupAuth(null);
+      }
       addToast(`DB backup failed: ${err.message}`, 'error');
     } finally {
       setRunningDb(false);
@@ -592,24 +725,41 @@ export default function Backup() {
   };
 
   // ── Trigger JSON export ─────────────────────────────────────────────────────
-  const handleJsonExport = async (force = false) => {
+  const handleJsonExport = async (force = false, superAdminPassword = null) => {
     if (!force && backupStatus && !backupStatus.hasNewData) {
       setForcePrompt({ type: 'json' });
       return;
     }
+    if (!isSuperAdmin && !superAdminPassword) {
+      setForcePrompt(null);
+      setBackupAuthError('');
+      setPendingBackupAuth({ type: 'json', force });
+      return;
+    }
     setForcePrompt(null);
     setRunningJson(true);
+    setBackupAuthError('');
     try {
-      const res = await api.post('/backup/export', { force });
+      const payload = superAdminPassword ? { force, password: superAdminPassword } : { force };
+      const res = await api.post('/backup/export', payload);
+      setPendingBackupAuth(null);
       if (res.skipped) {
         addToast(res.message || 'No new data entered since last backup. Snapshot skipped.', 'info');
         if (res.status) setBackupStatus(res.status);
       } else {
         addToast(`Data export created: ${res.backup?.file} (${fmtSize(res.backup?.size)})`, 'success');
         if (res.status) setBackupStatus(res.status);
-        await fetchBackups();
+        await fetchBackups(true);
       }
     } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        setBackupAuthError(err.message || 'Incorrect Super Administrator password.');
+        if (!pendingBackupAuth) {
+          setPendingBackupAuth({ type: 'json', force });
+        }
+      } else {
+        setPendingBackupAuth(null);
+      }
       addToast(`JSON export failed: ${err.message}`, 'error');
     } finally {
       setRunningJson(false);
@@ -774,10 +924,11 @@ export default function Backup() {
             className={`${b.btn} ${b.btnSecondary}`}
             onClick={() => handleDbBackup(false)}
             disabled={runningDb || runningJson || importing}
-            title="Create a complete mysqldump of the MySQL database"
+            title={isSuperAdmin ? 'Create a complete mysqldump of the MySQL database' : 'Requires Super Administrator password to initiate DB backup'}
           >
             {runningDb ? <span className={b.spinner} /> : <IoServerOutline size={16} />}
             <span>{runningDb ? 'Creating DB Backup…' : 'DB Backup (SQL)'}</span>
+            {!isSuperAdmin && !runningDb && <IoLockClosedOutline size={13} style={{ opacity: 0.75 }} />}
           </button>
 
           <button
@@ -785,10 +936,11 @@ export default function Backup() {
             className={`${b.btn} ${b.btnPrimary}`}
             onClick={() => handleJsonExport(false)}
             disabled={runningDb || runningJson || importing}
-            title="Export citizens and concerns as portable JSON archive"
+            title={isSuperAdmin ? 'Export citizens and concerns as portable JSON archive' : 'Requires Super Administrator password to initiate JSON export'}
           >
             {runningJson ? <span className={b.spinner} /> : <IoCloudUploadOutline size={16} />}
             <span>{runningJson ? 'Exporting…' : 'Export Data (JSON)'}</span>
+            {!isSuperAdmin && !runningJson && <IoLockClosedOutline size={13} style={{ opacity: 0.85 }} />}
           </button>
 
           {/* Hidden input for JSON file import */}
@@ -1222,6 +1374,27 @@ export default function Backup() {
             else handleJsonExport(true);
           }}
           onCancel={() => setForcePrompt(null)}
+        />
+      )}
+
+      {/* ── Super Admin Backup Password Authorization Modal ─────────────────── */}
+      {pendingBackupAuth && (
+        <SuperAdminBackupModal
+          type={pendingBackupAuth.type}
+          force={pendingBackupAuth.force}
+          loading={runningDb || runningJson}
+          errorMessage={backupAuthError}
+          onConfirm={(pwd) => {
+            if (pendingBackupAuth.type === 'sql') {
+              handleDbBackup(pendingBackupAuth.force, pwd);
+            } else {
+              handleJsonExport(pendingBackupAuth.force, pwd);
+            }
+          }}
+          onCancel={() => {
+            setPendingBackupAuth(null);
+            setBackupAuthError('');
+          }}
         />
       )}
 

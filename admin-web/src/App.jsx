@@ -231,7 +231,7 @@ function AdminLayout({ user, onUserUpdate, onLogout, theme, onThemeToggle }) {
             <Route path="/users" element={<Users />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/barangays" element={<Barangays />} />
-            <Route path="/backup" element={<Backup />} />
+            <Route path="/backup" element={<Backup user={user} />} />
             <Route path="/account" element={<Account user={user} onUserUpdate={onUserUpdate} />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
