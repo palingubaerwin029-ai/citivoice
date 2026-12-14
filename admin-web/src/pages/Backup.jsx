@@ -64,9 +64,35 @@ const fmtRelative = (iso) => {
 function ConfirmDeleteModal({ filename, onConfirm, onCancel }) {
   return (
     <div className={s.overlay} onClick={onCancel}>
-      <div className={s.modal} onClick={(e) => e.stopPropagation()} style={{ width: 420 }}>
-        <div className={s.modalTitle} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ color: 'var(--red)' }}>🗑</span> Delete Backup Snapshot
+      <div className={s.modal} onClick={(e) => e.stopPropagation()} style={{ width: 430 }}>
+        <div className={s.modalTitle}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 'var(--r-md)',
+                background: 'rgba(239, 68, 68, 0.14)',
+                color: 'var(--red)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <IoTrashOutline size={16} />
+            </span>
+            <span>Delete Backup Snapshot</span>
+          </span>
+          <button
+            type="button"
+            className={s.btnGhost}
+            style={{ padding: 4, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+            onClick={onCancel}
+            aria-label="Close"
+          >
+            <IoCloseOutline size={20} />
+          </button>
         </div>
         <div className={s.modalBody}>
           Are you sure you want to permanently delete the archive:
@@ -107,8 +133,34 @@ function ForceBackupModal({ type, reason, lastBackupFile, onConfirm, onCancel })
   return (
     <div className={s.overlay} onClick={onCancel}>
       <div className={s.modal} onClick={(e) => e.stopPropagation()} style={{ width: 450 }}>
-        <div className={s.modalTitle} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ color: 'var(--amber)' }}>ℹ️</span> Database Already Up to Date
+        <div className={s.modalTitle}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 'var(--r-md)',
+                background: 'rgba(245, 158, 11, 0.14)',
+                color: 'var(--amber)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <IoAlertCircleOutline size={18} />
+            </span>
+            <span>Database Already Up to Date</span>
+          </span>
+          <button
+            type="button"
+            className={s.btnGhost}
+            style={{ padding: 4, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+            onClick={onCancel}
+            aria-label="Close"
+          >
+            <IoCloseOutline size={20} />
+          </button>
         </div>
         <div className={s.modalBody}>
           <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.5 }}>
