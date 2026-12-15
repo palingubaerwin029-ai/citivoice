@@ -420,6 +420,14 @@ export const CATEGORY_COLORS = {
 
 export const getCategoryConfig = (category) => {
   if (!category) return CATEGORY_COLORS['Other'];
-  return CATEGORY_COLORS[category] || CATEGORY_COLORS['Other'];
+  if (CATEGORY_COLORS[category]) return CATEGORY_COLORS[category];
+
+  const normalized = String(category).trim().toLowerCase();
+  const matchedKey = Object.keys(CATEGORY_COLORS).find((key) => {
+    const k = key.toLowerCase();
+    return k === normalized || k.startsWith(normalized) || normalized.startsWith(k.split(' ')[0]);
+  });
+
+  return matchedKey ? CATEGORY_COLORS[matchedKey] : CATEGORY_COLORS['Other'];
 };
 

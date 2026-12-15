@@ -183,7 +183,11 @@ export default function Dashboard() {
       a[c.category] = (a[c.category] || 0) + 1;
       return a;
     }, {}),
-  ).map(([name, value]) => ({ name: name.split(' ')[0], value }));
+  ).map(([fullCategory, value]) => ({
+    name: fullCategory.split(' ')[0],
+    fullCategory,
+    value,
+  }));
 
   const statusData = Object.entries(STATUS_COLORS).map(([name, color]) => ({
     name,
@@ -370,12 +374,12 @@ export default function Dashboard() {
                     dataKey="value"
                     radius={[5, 5, 0, 0]}
                     onClick={(data) =>
-                      navigate(`/concerns?search=${encodeURIComponent(data.name)}`)
+                      navigate(`/concerns?search=${encodeURIComponent(data.fullCategory || data.name)}`)
                     }
                     style={{ cursor: 'pointer' }}
                   >
                     {catData.map((d, i) => (
-                      <Cell key={i} fill={getCategoryConfig(d.name).color} />
+                      <Cell key={i} fill={getCategoryConfig(d.fullCategory || d.name).color} />
                     ))}
                   </Bar>
                 </BarChart>
