@@ -20,6 +20,7 @@ import Account from './pages/Account';
 import ToastProvider from './components/ToastProvider';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { initPinchZoom } from './utils/pinchZoom';
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -75,6 +76,9 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('cv_theme', theme);
   }, [theme]);
+
+  // Make pinch-to-zoom behave like browser page zoom (Ctrl + / Ctrl -)
+  useEffect(() => initPinchZoom(), []);
 
   // Validate session in background without blocking initial paint
   useEffect(() => {
@@ -254,8 +258,8 @@ function LoadingScreen() {
 }
 
 const styles = {
-  layout: { display: 'flex', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--bg)' },
-  main: { flex: 1, height: '100vh', overflowY: 'auto', backgroundColor: 'var(--bg)' },
+  layout: { display: 'flex', height: '100%', overflow: 'hidden', backgroundColor: 'var(--bg)' },
+  main: { flex: 1, height: '100%', overflowY: 'auto', backgroundColor: 'var(--bg)' },
   loading: {
     display: 'flex',
     flexDirection: 'column',
