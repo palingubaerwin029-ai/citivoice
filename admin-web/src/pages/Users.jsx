@@ -707,10 +707,7 @@ export default function Users() {
         <div
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
+            inset: 0,
             background: 'rgba(0,0,0,0.85)',
             zIndex: 9999,
             display: 'flex',

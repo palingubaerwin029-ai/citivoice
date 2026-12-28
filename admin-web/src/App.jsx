@@ -258,14 +258,19 @@ function LoadingScreen() {
 }
 
 const styles = {
-  layout: { display: 'flex', height: '100%', overflow: 'hidden', backgroundColor: 'var(--bg)' },
+  layout: {
+    display: 'flex',
+    height: 'calc(100vh / var(--page-zoom, 1))',
+    overflow: 'hidden',
+    backgroundColor: 'var(--bg)',
+  },
   main: { flex: 1, height: '100%', overflowY: 'auto', backgroundColor: 'var(--bg)' },
   loading: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100vh',
+    height: 'calc(100vh / var(--page-zoom, 1))',
     backgroundColor: 'var(--bg)',
   },
   loadingLogo: {

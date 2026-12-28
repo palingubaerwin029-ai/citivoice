@@ -120,7 +120,7 @@
 /* --- Converted from inline styles --- */
 .container {
   position: relative;
-  height: calc(100vh - 64px);
+  height: calc(100vh / var(--page-zoom, 1) - 64px);
   width: 100%;
   overflow: hidden;
 }

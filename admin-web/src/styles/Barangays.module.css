@@ -40,7 +40,7 @@
     display: flex;
     gap: 20px;
     align-items: stretch;
-    height: calc(100vh - 145px);
+    height: calc(100vh / var(--page-zoom, 1) - 145px);
     transition: all 0.3s ease;
 }
 
