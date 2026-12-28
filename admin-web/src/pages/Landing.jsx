@@ -23,7 +23,7 @@ import s from '../styles/Landing.module.css';
 // Configurable APK download link via environment variable (falls back to /citivoice.apk or EAS build portal)
 const DEFAULT_APK_URL =
   process.env.REACT_APP_APK_URL ||
-  'https://expo.dev/accounts/erwin1229/projects/citivoice/builds/609a63c2-23fd-427c-b076-fb510a6876eb';
+  'https://expo.dev/accounts/erwin1229/projects/citivoice/builds/9b5f479d-ec84-40a3-98a2-e2e4df6e4098';
 
 const FEATURES = [
   {
